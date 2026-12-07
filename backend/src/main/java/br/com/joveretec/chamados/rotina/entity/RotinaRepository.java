@@ -17,8 +17,15 @@ public class RotinaRepository implements PanacheRepositoryBase<Rotina, Long> {
                 chamadoId).firstResultOptional();
     }
 
-    /** Rotinas ativas e não encerradas (o job percorre todas). */
-    public List<Rotina> listarAtivasVigentes() {
-        return find("from Rotina r join fetch r.chamado where r.ativa = true and " + VIGENTE).list();
+    /** Rotinas não encerradas (ativas e pausadas) do projeto, com o chamado carregado. */
+    public List<Rotina> listarVigentesDoProjeto(Long projetoId) {
+        return find("from Rotina r join fetch r.chamado c join fetch c.projeto where c.projeto.id = ?1 and " + VIGENTE,
+                projetoId).list();
+    }
+
+    /** Ids das rotinas não encerradas de todos os projetos (o job percorre todas). */
+    public List<Long> listarIdsVigentes() {
+        return getEntityManager().createQuery("select r.id from Rotina r where " + VIGENTE + " order by r.id", Long.class)
+                .getResultList();
     }
 }

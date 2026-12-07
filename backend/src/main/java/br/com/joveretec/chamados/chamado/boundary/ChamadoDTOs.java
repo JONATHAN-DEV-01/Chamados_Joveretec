@@ -6,10 +6,14 @@ import br.com.joveretec.chamados.chamado.entity.CampoHistorico;
 import br.com.joveretec.chamados.chamado.entity.Chamado;
 import br.com.joveretec.chamados.chamado.entity.HistoricoChamado;
 import br.com.joveretec.chamados.chamado.entity.StatusChamado;
+import br.com.joveretec.chamados.chamado.entity.TipoChamado;
 import br.com.joveretec.chamados.chamado.entity.TemposRepository.TempoDoChamado;
 import br.com.joveretec.chamados.chamado.entity.Urgencia;
+import br.com.joveretec.chamados.comum.erro.ExcecaoDeNegocio;
 import br.com.joveretec.chamados.projeto.entity.Projeto;
+import br.com.joveretec.chamados.rotina.boundary.RotinaDTOs.ConfiguracaoRotinaDTO;
 import br.com.joveretec.chamados.usuario.entity.Usuario;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -32,15 +36,15 @@ public final class ChamadoDTOs {
     /** Referência resumida (id + nome) a um projeto ou usuário. */
     public record ReferenciaDTO(Long id, String nome) {
 
-        static ReferenciaDTO de(Projeto projeto) {
+        public static ReferenciaDTO de(Projeto projeto) {
             return new ReferenciaDTO(projeto.getId(), projeto.getNome());
         }
 
-        static ReferenciaDTO de(Usuario usuario) {
+        public static ReferenciaDTO de(Usuario usuario) {
             return usuario == null ? null : new ReferenciaDTO(usuario.getId(), usuario.getNome());
         }
 
-        static List<ReferenciaDTO> de(List<Usuario> usuarios) {
+        public static List<ReferenciaDTO> de(List<Usuario> usuarios) {
             return usuarios.stream().map(ReferenciaDTO::de).toList();
         }
 
@@ -65,29 +69,35 @@ public final class ChamadoDTOs {
     }
 
     /** {@code ultimaAtividadeEm} inclui acompanhamentos e anexos; {@code atualizadoEm}, só os dados do chamado. */
-    /** {@code posicao} é {@code null} para chamados concluídos (eles saem da fila). */
-    public record ChamadoResumoDTO(Long id, String titulo, Urgencia urgencia, StatusChamado status, Integer posicao,
+    /**
+     * {@code posicao} é {@code null} para chamados concluídos e rotinas (fora da fila).
+     * {@code periodicidade} é o rótulo da rotina (ex.: "Semanal · seg/qua"); {@code null} nos pontuais.
+     */
+    public record ChamadoResumoDTO(Long id, String titulo, TipoChamado tipo, String periodicidade, Urgencia urgencia,
+                                   StatusChamado status, Integer posicao,
                                    ReferenciaDTO projeto, List<ReferenciaDTO> responsaveis,
                                    ReferenciaDTO responsavel, Instant atualizadoEm, Instant ultimaAtividadeEm) {
 
-        public static ChamadoResumoDTO de(Chamado chamado) {
+        public static ChamadoResumoDTO de(Chamado chamado, String periodicidade) {
             List<Usuario> responsaveis = chamado.getResponsaveis();
-            return new ChamadoResumoDTO(chamado.getId(), chamado.getTitulo(), chamado.getUrgencia(),
-                    chamado.getStatus(), chamado.getPosicao(), ReferenciaDTO.de(chamado.getProjeto()),
-                    ReferenciaDTO.de(responsaveis), ReferenciaDTO.primeiro(responsaveis), chamado.getAtualizadoEm(),
-                    chamado.getUltimaAtividadeEm());
+            return new ChamadoResumoDTO(chamado.getId(), chamado.getTitulo(), chamado.getTipo(), periodicidade,
+                    chamado.getUrgencia(), chamado.getStatus(), chamado.getPosicao(),
+                    ReferenciaDTO.de(chamado.getProjeto()), ReferenciaDTO.de(responsaveis),
+                    ReferenciaDTO.primeiro(responsaveis), chamado.getAtualizadoEm(), chamado.getUltimaAtividadeEm());
         }
     }
 
-    public record ChamadoDTO(Long id, String titulo, String descricao, Urgencia urgencia, StatusChamado status,
-                             Integer posicao, ReferenciaDTO projeto, List<ReferenciaDTO> responsaveis,
+    public record ChamadoDTO(Long id, String titulo, TipoChamado tipo, String periodicidade, String descricao,
+                             Urgencia urgencia, StatusChamado status, Integer posicao, ReferenciaDTO projeto, List<ReferenciaDTO> responsaveis,
                              ReferenciaDTO responsavel, ReferenciaDTO criadoPor,
                              Instant criadoEm, Instant atualizadoEm, Instant ultimaAtividadeEm,
                              long tempoGastoTotalMinutos, TemposDTO tempos, long versao) {
 
-        public static ChamadoDTO de(Chamado chamado, long tempoGastoTotalMinutos, TempoDoChamado tempos) {
+        public static ChamadoDTO de(Chamado chamado, long tempoGastoTotalMinutos, TempoDoChamado tempos,
+                                    String periodicidade) {
             List<Usuario> responsaveis = chamado.getResponsaveis();
-            return new ChamadoDTO(chamado.getId(), chamado.getTitulo(), chamado.getDescricao(),
+            return new ChamadoDTO(chamado.getId(), chamado.getTitulo(), chamado.getTipo(), periodicidade,
+                    chamado.getDescricao(),
                     chamado.getUrgencia(), chamado.getStatus(), chamado.getPosicao(),
                     ReferenciaDTO.de(chamado.getProjeto()), ReferenciaDTO.de(responsaveis),
                     ReferenciaDTO.primeiro(responsaveis), ReferenciaDTO.de(chamado.getCriadoPor()), chamado.getCriadoEm(), chamado.getAtualizadoEm(),
@@ -131,15 +141,24 @@ public final class ChamadoDTOs {
             Integer posicao,
             /* Anexos colados/arrastados na descrição antes de o chamado existir (POST /api/anexos/rascunhos). */
             @Size(max = 50, message = "Um chamado pode ser aberto com no máximo 50 anexos.")
-            List<Long> anexoIds) {
+            List<Long> anexoIds,
+            /* PONTUAL (padrão) ou ROTINA; a rotina exige a configuração da periodicidade. */
+            TipoChamado tipo,
+            @Valid
+            ConfiguracaoRotinaDTO rotina) {
 
         NovoChamado paraComando() {
             Set<Long> anexos = new LinkedHashSet<>();
             if (anexoIds != null) {
                 anexoIds.stream().filter(Objects::nonNull).forEach(anexos::add);
             }
+            TipoChamado tipoChamado = tipo == null ? TipoChamado.PONTUAL : tipo;
+            if (tipoChamado == TipoChamado.ROTINA && rotina == null) {
+                throw ExcecaoDeNegocio.validacao("Informe a periodicidade da rotina.");
+            }
             return new NovoChamado(projetoId, titulo, descricao, urgencia,
-                    idsDosResponsaveis(responsavelIds, responsavelId), posicao, anexos);
+                    idsDosResponsaveis(responsavelIds, responsavelId), posicao, anexos,
+                    tipoChamado == TipoChamado.ROTINA ? rotina.paraConfiguracao() : null);
         }
     }
 

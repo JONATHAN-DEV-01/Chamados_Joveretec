@@ -17,6 +17,8 @@ import br.com.joveretec.chamados.comum.paginacao.Pagina;
 import br.com.joveretec.chamados.comum.paginacao.Paginacao;
 import br.com.joveretec.chamados.projeto.control.ProjetoService;
 import br.com.joveretec.chamados.projeto.entity.Projeto;
+import br.com.joveretec.chamados.rotina.control.RotinaService;
+import br.com.joveretec.chamados.rotina.entity.ConfiguracaoRotina;
 import br.com.joveretec.chamados.usuario.control.UsuarioService;
 import br.com.joveretec.chamados.usuario.entity.Usuario;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -38,10 +40,11 @@ public class ChamadoService {
     private final HistoricoService historico;
     private final ProjetoService projetos;
     private final UsuarioService usuarios;
+    private final RotinaService rotinas;
 
     public ChamadoService(ChamadoRepository chamados, AcompanhamentoRepository acompanhamentos,
                           AnexoRepository anexos, TemposRepository tempos, HistoricoService historico,
-                          ProjetoService projetos, UsuarioService usuarios) {
+                          ProjetoService projetos, UsuarioService usuarios, RotinaService rotinas) {
         this.chamados = chamados;
         this.acompanhamentos = acompanhamentos;
         this.anexos = anexos;
@@ -49,6 +52,7 @@ public class ChamadoService {
         this.historico = historico;
         this.projetos = projetos;
         this.usuarios = usuarios;
+        this.rotinas = rotinas;
     }
 
     public Pagina<Chamado> listar(FiltroChamados filtro, OrdemChamados ordem, Paginacao paginacao) {
@@ -86,15 +90,24 @@ public class ChamadoService {
         Projeto projeto = projetos.buscarAtivoParaAlteracao(dados.projetoId());
         List<Usuario> responsaveis = dados.responsavelIds().stream().map(usuarios::buscarResponsavel).toList();
 
-        int fimDaFila = chamados.proximaPosicao(projeto.getId());
-        int posicao = dados.posicao() == null ? fimDaFila : validarPosicao(dados.posicao(), fimDaFila);
-        chamados.deslocarPosicoes(projeto.getId(), posicao, fimDaFila - 1, +1);
+        Integer posicao = null;
+        if (!dados.isRotina()) {
+            int fimDaFila = chamados.proximaPosicao(projeto.getId());
+            posicao = dados.posicao() == null ? fimDaFila : validarPosicao(dados.posicao(), fimDaFila);
+            chamados.deslocarPosicoes(projeto.getId(), posicao, fimDaFila - 1, +1);
+        }
 
         Chamado chamado = new Chamado(projeto, dados.titulo(), dados.descricao(), dados.urgencia(),
                 responsaveis, autor, posicao);
+        if (dados.isRotina()) {
+            chamado.tornarRotina(); // rotina não entra na fila ordenável
+        }
         chamados.persist(chamado);
         vincularAnexos(chamado, autor, dados.anexoIds());
         historico.registrarCriacao(chamado, autor);
+        if (dados.isRotina()) {
+            rotinas.criarPara(chamado, dados.rotina(), autor, CampoHistorico.ROTINA_CRIADA);
+        }
         LOG.infof("Chamado id=%d criado no projeto id=%d pelo usuário id=%d.", chamado.getId(), projeto.getId(), autorId);
         return chamado;
     }
@@ -129,6 +142,10 @@ public class ChamadoService {
     public Chamado alterarStatus(Long id, StatusChamado status, Long autorId) {
         Usuario autor = usuarios.buscarAutor(autorId);
         Chamado chamado = buscarParaAlteracao(id);
+        if (chamado.isRotina()) {
+            throw ExcecaoDeNegocio.regraDeNegocio(
+                    "O status de uma rotina não muda à mão: use pausar, retomar ou encerrar a rotina.");
+        }
         boolean concluir = status == StatusChamado.CONCLUIDO;
         boolean mudaFila = concluir == chamado.estaNaFila();
         Long projetoId = chamado.getProjeto().getId();
@@ -170,6 +187,9 @@ public class ChamadoService {
         Long projetoId = chamado.getProjeto().getId();
         projetos.buscarAtivoParaAlteracao(projetoId);
         chamados.recarregar(chamado);
+        if (chamado.isRotina()) {
+            throw ExcecaoDeNegocio.regraDeNegocio("Rotinas não entram na fila ordenável do projeto.");
+        }
         if (!chamado.estaNaFila()) {
             throw ExcecaoDeNegocio.regraDeNegocio("Chamados concluídos não ficam na fila. Reabra o chamado para reposicioná-lo.");
         }
@@ -183,6 +203,32 @@ public class ChamadoService {
         }
         historico.registrarSeAlterado(chamado, autor, CampoHistorico.POSICAO, atual, destino);
         chamado.moverParaPosicao(destino);
+        return chamado;
+    }
+
+    /**
+     * Transforma um chamado pontual (aberto ou em andamento) em rotina: sai da fila, que é
+     * renumerada sem buracos, fica Aberto e ganha a configuração e o período atual.
+     */
+    @Transactional
+    public Chamado converterEmRotina(Long id, ConfiguracaoRotina configuracao, Long autorId) {
+        Usuario autor = usuarios.buscarAutor(autorId);
+        Chamado chamado = buscarParaAlteracao(id);
+        if (chamado.isRotina()) {
+            throw ExcecaoDeNegocio.regraDeNegocio("Este chamado já é uma rotina.");
+        }
+        if (chamado.getStatus() == StatusChamado.CONCLUIDO) {
+            throw ExcecaoDeNegocio.regraDeNegocio("Reabra o chamado antes de convertê-lo em rotina.");
+        }
+        Long projetoId = chamado.getProjeto().getId();
+        projetos.buscarAtivoParaAlteracao(projetoId);
+        chamados.recarregar(chamado);
+        int saiu = chamado.getPosicao();
+        historico.registrarSeAlterado(chamado, autor, CampoHistorico.STATUS, chamado.getStatus(), StatusChamado.ABERTO);
+        chamado.tornarRotina();
+        rotinas.criarPara(chamado, configuracao, autor, CampoHistorico.ROTINA_CONVERTIDA);
+        // O update em lote faz o flush do chamado antes (sem posição), então não há posição repetida.
+        chamados.deslocarPosicoes(projetoId, saiu + 1, Integer.MAX_VALUE, -1);
         return chamado;
     }
 

@@ -121,6 +121,7 @@ public class ChamadoRepository implements PanacheRepository<Chamado> {
                 .se(filtro.semResponsavel(), "c.responsaveis is empty")
                 .em("c.status in :status", "status", filtro.status())
                 .em("c.urgencia in :urgencias", "urgencias", filtro.urgencias())
+                .igual("c.tipo = :tipo", "tipo", filtro.tipo())
                 .contem("(lower(c.titulo) like :busca or lower(c.descricao) like :busca)", "busca", filtro.busca());
     }
 }

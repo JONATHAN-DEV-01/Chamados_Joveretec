@@ -4,8 +4,12 @@ import io.quarkus.hibernate.orm.panache.PanacheRepository;
 import jakarta.enterprise.context.ApplicationScoped;
 
 import java.time.LocalDate;
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @ApplicationScoped
 public class RotinaOcorrenciaRepository implements PanacheRepository<RotinaOcorrencia> {
@@ -59,6 +63,58 @@ public class RotinaOcorrenciaRepository implements PanacheRepository<RotinaOcorr
     /** Remove as pendentes cujo prazo ainda não passou (edição da periodicidade e pausa). */
     public long removerPendentesAPartirDe(Long rotinaId, LocalDate data) {
         return delete("rotina.id = ?1 and status = 'PENDENTE' and prazo >= ?2", rotinaId, data);
+    }
+
+    /**
+     * As {@code quantidade} ocorrências mais recentes de cada rotina (com quem concluiu), da mais
+     * recente para a mais antiga, agrupadas pelo id da rotina.
+     */
+    public Map<Long, List<RotinaOcorrencia>> recentesPorRotina(Collection<Long> rotinaIds, int quantidade) {
+        if (rotinaIds.isEmpty()) {
+            return Map.of();
+        }
+        @SuppressWarnings("unchecked")
+        List<Number> ids = getEntityManager().createNativeQuery("""
+                        SELECT id FROM (SELECT id, row_number() OVER (PARTITION BY rotina_id ORDER BY prazo DESC) AS n
+                                          FROM rotina_ocorrencia WHERE rotina_id IN (:rotinas)) recentes
+                         WHERE n <= :quantidade""")
+                .setParameter("rotinas", rotinaIds)
+                .setParameter("quantidade", quantidade)
+                .getResultList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return find("from RotinaOcorrencia o left join fetch o.concluidaPor where o.id in ?1 order by o.prazo desc",
+                ids.stream().map(Number::longValue).toList())
+                .stream()
+                .collect(Collectors.groupingBy(o -> o.getRotina().getId(), LinkedHashMap::new, Collectors.toList()));
+    }
+
+    /** Quantas ocorrências não realizadas (à espera de conclusão ou justificativa) cada rotina tem. */
+    public Map<Long, Long> contarNaoRealizadas(Collection<Long> rotinaIds) {
+        if (rotinaIds.isEmpty()) {
+            return Map.of();
+        }
+        return getEntityManager().createQuery("""
+                        select o.rotina.id, count(o) from RotinaOcorrencia o
+                         where o.rotina.id in :rotinas and o.status = :status group by o.rotina.id""", Object[].class)
+                .setParameter("rotinas", rotinaIds)
+                .setParameter("status", StatusOcorrencia.NAO_REALIZADA)
+                .getResultStream()
+                .collect(Collectors.toMap(linha -> (Long) linha[0], linha -> (Long) linha[1]));
+    }
+
+    /** Ocorrência com rotina, chamado e projeto (para as ações); chamado excluído conta como inexistente. */
+    public Optional<RotinaOcorrencia> buscarParaAcao(Long id) {
+        return find("""
+                from RotinaOcorrencia o join fetch o.rotina r join fetch r.chamado c join fetch c.projeto
+                left join fetch o.concluidaPor where o.id = ?1 and c.excluidoEm is null""", id).firstResultOptional();
+    }
+
+    /** Página do histórico de ocorrências da rotina, da mais recente para a mais antiga. */
+    public List<RotinaOcorrencia> pagina(Long rotinaId, int pagina, int tamanho) {
+        return find("from RotinaOcorrencia o left join fetch o.concluidaPor where o.rotina.id = ?1 order by o.prazo desc",
+                rotinaId).page(pagina, tamanho).list();
     }
 
     /** Todas as ocorrências da rotina, da mais recente para a mais antiga. */

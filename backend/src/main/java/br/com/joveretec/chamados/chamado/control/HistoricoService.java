@@ -26,6 +26,11 @@ public class HistoricoService {
         historicos.persist(new HistoricoChamado(chamado, autor, CampoHistorico.CRIACAO, null, chamado.getTitulo()));
     }
 
+    /** Registra um evento (ações de rotina e ocorrências), sem comparar valores. */
+    public void registrar(Chamado chamado, Usuario autor, CampoHistorico campo, String antes, String depois) {
+        historicos.persist(new HistoricoChamado(chamado, autor, campo, antes, depois));
+    }
+
     /** Registra a alteração somente se o valor realmente mudou. */
     public void registrarSeAlterado(Chamado chamado, Usuario autor, CampoHistorico campo, Object antes, Object depois) {
         if (!Objects.equals(identidade(antes), identidade(depois))) {

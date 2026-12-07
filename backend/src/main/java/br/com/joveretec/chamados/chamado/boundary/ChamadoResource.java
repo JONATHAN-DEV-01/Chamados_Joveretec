@@ -12,11 +12,14 @@ import br.com.joveretec.chamados.chamado.entity.Chamado;
 import br.com.joveretec.chamados.chamado.entity.FiltroChamados;
 import br.com.joveretec.chamados.chamado.entity.OrdemChamados;
 import br.com.joveretec.chamados.chamado.entity.StatusChamado;
+import br.com.joveretec.chamados.chamado.entity.TipoChamado;
 import br.com.joveretec.chamados.chamado.entity.Urgencia;
 import br.com.joveretec.chamados.comum.paginacao.Pagina;
 import br.com.joveretec.chamados.comum.paginacao.Paginacao;
 import br.com.joveretec.chamados.comum.paginacao.ParametrosEnum;
 import br.com.joveretec.chamados.comum.seguranca.UsuarioLogado;
+import br.com.joveretec.chamados.rotina.boundary.RotinaDTOs.ConfiguracaoRotinaDTO;
+import br.com.joveretec.chamados.rotina.control.DescricaoDeRotinas;
 import br.com.joveretec.chamados.usuario.entity.Perfil;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.validation.Valid;
@@ -36,6 +39,7 @@ import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.core.UriInfo;
 
 import java.util.List;
+import java.util.Map;
 
 @Path("/api/chamados")
 @RolesAllowed({Perfil.ROLE_ADMIN, Perfil.ROLE_DESENVOLVEDOR})
@@ -44,10 +48,12 @@ public class ChamadoResource {
     private static final String CORPO_OBRIGATORIO = "O corpo da requisição é obrigatório.";
 
     private final ChamadoService chamados;
+    private final DescricaoDeRotinas descricoes;
     private final UsuarioLogado usuarioLogado;
 
-    public ChamadoResource(ChamadoService chamados, UsuarioLogado usuarioLogado) {
+    public ChamadoResource(ChamadoService chamados, DescricaoDeRotinas descricoes, UsuarioLogado usuarioLogado) {
         this.chamados = chamados;
+        this.descricoes = descricoes;
         this.usuarioLogado = usuarioLogado;
     }
 
@@ -58,14 +64,21 @@ public class ChamadoResource {
                                            @QueryParam("status") List<String> status,
                                            @QueryParam("urgencia") List<String> urgencias,
                                            @QueryParam("busca") String busca,
+                                           @QueryParam("tipo") String tipo,
                                            @QueryParam("ordem") @DefaultValue("URGENCIA") String ordem,
                                            @Valid @BeanParam Paginacao paginacao) {
+        OrdemChamados ordenacao = ParametrosEnum.valor(ordem, OrdemChamados.class, "ordem");
+        TipoChamado tipoFiltro = tipo == null || tipo.isBlank() ? null : ParametrosEnum.valor(tipo, TipoChamado.class, "tipo");
+        if (ordenacao == OrdemChamados.POSICAO && tipoFiltro == null) {
+            tipoFiltro = TipoChamado.PONTUAL; // a fila ordenável nunca tem rotinas
+        }
         FiltroChamados filtro = new FiltroChamados(projetoId, responsavelId, semResponsavel,
                 ParametrosEnum.conjunto(status, StatusChamado.class, "status"),
                 ParametrosEnum.conjunto(urgencias, Urgencia.class, "urgencia"),
-                busca);
-        return chamados.listar(filtro, ParametrosEnum.valor(ordem, OrdemChamados.class, "ordem"), paginacao)
-                .map(ChamadoResumoDTO::de);
+                busca, tipoFiltro);
+        Pagina<Chamado> pagina = chamados.listar(filtro, ordenacao, paginacao);
+        Map<Long, String> rotulos = descricoes.rotulos(pagina.itens());
+        return pagina.map(c -> ChamadoResumoDTO.de(c, rotulos.get(c.getId())));
     }
 
     @GET
@@ -110,6 +123,14 @@ public class ChamadoResource {
         return detalhe(chamados.reordenar(id, requisicao.posicao(), usuarioLogado.id()));
     }
 
+    /** Transforma um chamado pontual em rotina: sai da fila e passa a ter ocorrências. */
+    @POST
+    @Path("/{id}/converter-em-rotina")
+    public ChamadoDTO converterEmRotina(@PathParam("id") Long id,
+                                       @Valid @NotNull(message = CORPO_OBRIGATORIO) ConfiguracaoRotinaDTO requisicao) {
+        return detalhe(chamados.converterEmRotina(id, requisicao.paraConfiguracao(), usuarioLogado.id()));
+    }
+
     /** Exclusão lógica: o chamado some para todos, mas continua no banco. Só administradores. */
     @DELETE
     @Path("/{id}")
@@ -125,6 +146,7 @@ public class ChamadoResource {
     }
 
     private ChamadoDTO detalhe(Chamado chamado) {
-        return ChamadoDTO.de(chamado, chamados.tempoGastoTotalMinutos(chamado.getId()), chamados.tempos(chamado.getId()));
+        return ChamadoDTO.de(chamado, chamados.tempoGastoTotalMinutos(chamado.getId()), chamados.tempos(chamado.getId()),
+                descricoes.rotulos(List.of(chamado)).get(chamado.getId()));
     }
 }
