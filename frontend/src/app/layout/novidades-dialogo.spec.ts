@@ -4,7 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { urlApi } from '../core/api/parametros';
 import { AuthService } from '../core/auth/auth.service';
-import { NOVIDADES, VERSAO_ATUAL_DAS_NOVIDADES } from '../core/novidades/novidades';
+import { NOVIDADES, VERSAO_ATUAL_DAS_NOVIDADES, novidadesDaVersao } from '../core/novidades/novidades';
 import { NovidadesService } from '../core/novidades/novidades.service';
 import { USUARIO_DEV, respostaLogin } from '../testes/dados';
 import { simularDialogoModal } from '../testes/dialogo';
@@ -49,7 +49,7 @@ describe('Novidades da plataforma', () => {
     servico.abrir();
     await fixture.whenStable();
     expect(dialogo.open).toBe(true);
-    expect(elemento.textContent).toContain('Mais de um responsável por chamado');
+    expect(elemento.textContent).toContain(novidadesDaVersao().itens[0].titulo);
 
     Array.from(elemento.querySelectorAll('button')).find((b) => b.textContent?.trim() === 'Entendi')!.click();
     await fixture.whenStable();

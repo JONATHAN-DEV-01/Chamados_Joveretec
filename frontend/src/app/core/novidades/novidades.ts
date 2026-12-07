@@ -51,6 +51,35 @@ export const NOVIDADES: readonly VersaoDeNovidades[] = [
       },
     ],
   },
+  {
+    versao: 2,
+    data: '2026-12-07',
+    itens: [
+      {
+        titulo: 'Rotinas: chamados que se repetem',
+        texto: 'Ao abrir um chamado, escolha "Rotina" e defina a frequência: de diária a anual, ou personalizada. Cada período vira uma tarefa com prazo, que você marca como feita ou justifica.',
+        link: { rota: '/chamados/novo', rotulo: 'Criar uma rotina' },
+      },
+      {
+        titulo: 'Aba Rotinas na fila do projeto',
+        texto: 'A fila ganhou a aba Rotinas, com o que está atrasado, o que vence hoje e o que vem a seguir. Rotinas sempre aparecem com o símbolo ↻.',
+        link: { rota: '/fila', rotulo: 'Abrir a fila' },
+      },
+      {
+        titulo: 'Avisos no sino',
+        texto: 'O sino no topo da tela avisa quando uma rotina sua vence em breve, vence hoje ou está atrasada. Sem responsável, o aviso vai para os administradores.',
+      },
+      {
+        titulo: 'Minhas rotinas no Dashboard',
+        texto: 'O Dashboard mostra as rotinas em que você é responsável. Os gráficos de chamados passaram a contar só os chamados comuns.',
+        link: { rota: '/dashboard', rotulo: 'Ver no Dashboard' },
+      },
+      {
+        titulo: 'Transformar um chamado em rotina',
+        texto: 'Um chamado que vive voltando pode virar rotina: na página dele, use "Converter em rotina". O histórico é mantido.',
+      },
+    ],
+  },
 ];
 
 export const VERSAO_ATUAL_DAS_NOVIDADES = Math.max(...NOVIDADES.map((v) => v.versao));
