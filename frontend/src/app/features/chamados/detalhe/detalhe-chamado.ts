@@ -1,5 +1,5 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, linkedSignal, signal, viewChild } from '@angular/core';
 import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -70,6 +70,7 @@ export class DetalheChamado {
   protected readonly URGENCIAS = URGENCIAS;
   protected readonly STATUS = STATUS;
 
+  private readonly feed = viewChild(FeedChamado);
   private readonly idNumerico = computed(() => Number(this.id()));
   protected readonly carregamento = carregarComParametros(this.idNumerico, (id) => this.servico.buscar(id));
   /** Chamado exibido: o carregado, substituído pelas respostas das ações (sem nova busca). */
@@ -158,10 +159,11 @@ export class DetalheChamado {
     this.aplicar(convertido);
   }
 
-  /** A rotina mudou de vigência (encerrar/reativar mexe no status): traz o chamado de novo. */
+  /** A rotina mudou (encerrar/reativar mexe no status; períodos entram no histórico). */
   protected aoAlterarRotina(): void {
     esquecerResultadosGuardados();
     this.carregamento.recarregar();
+    this.feed()?.recarregar();
   }
 
   /** O feed alterou o chamado (ex.: Solução concluiu, tempo gasto mudou): traz a versão atual. */

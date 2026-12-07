@@ -50,6 +50,9 @@ fieldset {
 }
 
 .tipo input {
+  flex: none;
+  width: auto;
+  min-height: 0;
   margin-top: 3px;
   accent-color: var(--cor-destaque);
 }

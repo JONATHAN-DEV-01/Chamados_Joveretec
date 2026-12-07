@@ -119,8 +119,7 @@
             <tr>
               <th scope="col">Prazo</th>
               <th scope="col">Situação</th>
-              <th scope="col">Feita em</th>
-              <th scope="col">Por</th>
+              <th scope="col">Feita</th>
               <th scope="col">Detalhes</th>
               <th scope="col"><span class="sr-only">Ações</span></th>
             </tr>
@@ -130,7 +129,9 @@
               <tr>
                 <td>
                   {{ dataCompleta(o.prazo) }}
-                  <span class="texto-suave periodo">desde {{ dataCompleta(o.periodoInicio) }}</span>
+                  @if (o.periodoInicio !== o.prazo) {
+                    <span class="texto-suave periodo">desde {{ dataCompleta(o.periodoInicio) }}</span>
+                  }
                 </td>
                 <td>
                   <span class="status" [class]="'status s-' + o.status.toLowerCase()">
@@ -138,8 +139,16 @@
                     {{ ROTULO_STATUS_OCORRENCIA[o.status] }}
                   </span>
                 </td>
-                <td>{{ o.dataExecucao ? dataCompleta(o.dataExecucao) : '—' }}</td>
-                <td>{{ o.concluidaPor?.nome ?? '—' }}</td>
+                <td>
+                  @if (o.dataExecucao) {
+                    {{ dataCompleta(o.dataExecucao) }}
+                    <span class="texto-suave periodo">por {{ o.concluidaPor?.nome ?? '—' }}</span>
+                  } @else if (o.concluidaPor) {
+                    <span class="texto-suave">por {{ o.concluidaPor.nome }}</span>
+                  } @else {
+                    —
+                  }
+                </td>
                 <td>
                   <div class="detalhes">
                   @if (o.observacao) {
@@ -167,7 +176,7 @@
               </tr>
             } @empty {
               <tr>
-                <td colspan="6" class="vazio">Nenhum período ainda: o primeiro aparece quando a data de início chegar.</td>
+                <td colspan="5" class="vazio">Nenhum período ainda: o primeiro aparece quando a data de início chegar.</td>
               </tr>
             }
           </tbody>

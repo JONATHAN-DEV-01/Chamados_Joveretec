@@ -34,7 +34,7 @@ export class SecaoRotina {
   readonly chamadoId = input.required<number>();
   /** Falso em projeto arquivado. */
   readonly podeAlterar = input(true);
-  /** O status do chamado pode ter mudado (encerrar/reativar): o detalhe recarrega. */
+  /** Algo mudou (período, vigência, periodicidade): o detalhe recarrega o chamado e o histórico. */
   readonly alterado = output<void>();
 
   private readonly rotinas = inject(RotinaService);
@@ -180,7 +180,6 @@ export class SecaoRotina {
         this.salvando.set(false);
         this.notificacao.sucesso(sucesso);
         this.recarregar();
-        this.alterado.emit();
       },
       error: (erro: unknown) => {
         this.salvando.set(false);
@@ -192,5 +191,6 @@ export class SecaoRotina {
   private recarregar(): void {
     this.carregamento.recarregar();
     this.historico.recarregar();
+    this.alterado.emit();
   }
 }
