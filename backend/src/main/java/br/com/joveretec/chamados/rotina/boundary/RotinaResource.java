@@ -129,6 +129,14 @@ public class RotinaResource {
         return detalhe(rotinas.encerrar(id, usuarioLogado.id()));
     }
 
+    /** Reativa uma rotina encerrada; períodos só a partir de hoje. Só administradores. */
+    @POST
+    @Path("/{id: \\d+}/reativar")
+    @RolesAllowed(Perfil.ROLE_ADMIN)
+    public RotinaDetalheDTO reativar(@PathParam("id") Long id) {
+        return detalhe(rotinas.reativar(id, usuarioLogado.id()));
+    }
+
     @POST
     @Path("/ocorrencias/{id: \\d+}/concluir")
     public RotinaCardDTO concluir(@PathParam("id") Long id,

@@ -41,23 +41,32 @@ public class RotinaOcorrenciaRepository implements PanacheRepository<RotinaOcorr
 
     /**
      * Pendentes cujo prazo seguinte (de outra ocorrência da mesma rotina) já passou viram
-     * NAO_REALIZADA.
+     * NAO_REALIZADA. O último período não tem prazo seguinte: vale a data de fim da rotina.
      */
     public int marcarNaoRealizadas(Long rotinaId, LocalDate hoje) {
         return getEntityManager().createNativeQuery("""
                         UPDATE rotina_ocorrencia o SET status = 'NAO_REALIZADA'
                          WHERE o.rotina_id = :rotina AND o.status = 'PENDENTE'
-                           AND EXISTS (SELECT 1 FROM rotina_ocorrencia s
-                                        WHERE s.rotina_id = o.rotina_id AND s.prazo > o.prazo AND s.prazo < :hoje)""")
+                           AND (EXISTS (SELECT 1 FROM rotina_ocorrencia s
+                                         WHERE s.rotina_id = o.rotina_id AND s.prazo > o.prazo AND s.prazo < :hoje)
+                                OR EXISTS (SELECT 1 FROM rotina r
+                                            WHERE r.chamado_id = o.rotina_id AND r.data_fim < :hoje))""")
                 .setParameter("rotina", rotinaId)
                 .setParameter("hoje", hoje)
                 .executeUpdate();
     }
 
+    public long contarPendentes(Long rotinaId) {
+        return count("rotina.id = ?1 and status = ?2", rotinaId, StatusOcorrencia.PENDENTE);
+    }
+
     /** O prazo da ocorrência seguinte já passou? (usado ao reabrir) */
     public boolean prazoSeguintePassou(RotinaOcorrencia ocorrencia, LocalDate hoje) {
-        return count("rotina.id = ?1 and prazo > ?2 and prazo < ?3",
-                ocorrencia.getRotina().getId(), ocorrencia.getPrazo(), hoje) > 0;
+        Rotina rotina = ocorrencia.getRotina();
+        if (rotina.getDataFim() != null && rotina.getDataFim().isBefore(hoje)) {
+            return true; // último período: vale a data de fim
+        }
+        return count("rotina.id = ?1 and prazo > ?2 and prazo < ?3", rotina.getId(), ocorrencia.getPrazo(), hoje) > 0;
     }
 
     /** Remove as pendentes cujo prazo ainda não passou (edição da periodicidade e pausa). */

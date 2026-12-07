@@ -12,7 +12,7 @@ public class HistoricoChamadoRepository implements PanacheRepository<HistoricoCh
 
     /** Histórico do chamado, mais recente primeiro, com o autor da alteração já carregado. */
     public PanacheQuery<HistoricoChamado> listarDoChamado(Long chamadoId) {
-        return find("from HistoricoChamado h join fetch h.usuario where h.chamado.id = ?1"
+        return find("from HistoricoChamado h left join fetch h.usuario where h.chamado.id = ?1"
                 + " order by h.alteradoEm desc, h.id desc", chamadoId);
     }
 
@@ -20,7 +20,7 @@ public class HistoricoChamadoRepository implements PanacheRepository<HistoricoCh
         if (ids.isEmpty()) {
             return List.of();
         }
-        return find("from HistoricoChamado h join fetch h.usuario where h.id in ?1", ids).list();
+        return find("from HistoricoChamado h left join fetch h.usuario where h.id in ?1", ids).list();
     }
 
     public long contarDoChamado(Long chamadoId) {

@@ -135,6 +135,22 @@ public class Rotina {
         }
     }
 
+    /**
+     * Volta a valer depois de encerrada: ativa, sem data de fim, gerando só a partir de hoje
+     * (o tempo em que ficou encerrada não ganha períodos).
+     */
+    public void reativar(LocalDate hoje) {
+        this.ativa = true;
+        this.pausadaEm = null;
+        this.dataFim = null;
+        this.gerarAPartirDe = dataInicio.isAfter(hoje) ? dataInicio : hoje;
+    }
+
+    /** A data de fim já chegou (encerramento automático possível). */
+    public boolean fimChegou(LocalDate hoje) {
+        return dataFim != null && !hoje.isBefore(dataFim);
+    }
+
     /** Define o fim da vigência (não gera mais ocorrências depois dele). */
     public void encerrarEm(LocalDate fim) {
         this.dataFim = fim.isBefore(dataInicio) ? dataInicio : fim;

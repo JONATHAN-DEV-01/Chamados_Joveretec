@@ -28,8 +28,9 @@ public class HistoricoChamado {
     @JoinColumn(name = "chamado_id", nullable = false, updatable = false)
     private Chamado chamado;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "usuario_id", nullable = false, updatable = false)
+    /** {@code null} = ação do sistema (ex.: rotina encerrada automaticamente). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "usuario_id", updatable = false)
     private Usuario usuario;
 
     @Enumerated(EnumType.STRING)

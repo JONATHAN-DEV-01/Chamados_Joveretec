@@ -21,6 +21,9 @@ public enum CampoHistorico {
     ROTINA_PAUSADA,
     ROTINA_RETOMADA,
     ROTINA_ENCERRADA,
+    /** Pelo sistema, quando a data de fim chegou e o último período foi resolvido (sem usuário). */
+    ROTINA_ENCERRADA_AUTO,
+    ROTINA_REATIVADA,
     OCORRENCIA_CONCLUIDA,
     OCORRENCIA_REABERTA,
     OCORRENCIA_PULADA

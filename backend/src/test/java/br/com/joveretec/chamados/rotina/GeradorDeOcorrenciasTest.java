@@ -160,7 +160,8 @@ class GeradorDeOcorrenciasTest {
         long id = criarRotina(config(Periodicidade.DIARIA, Set.of(), "2026-12-07", "2026-12-09"), "2026-12-07");
         sincronizar(id, "2026-12-20");
         assertEquals(3, estado(id).size());
-        assertEquals("2026-12-09..2026-12-09 PENDENTE", estado(id).get(2));
+        // O último período não tem prazo seguinte: depois da data de fim, fica não realizado.
+        assertEquals("2026-12-09..2026-12-09 NAO_REALIZADA", estado(id).get(2));
     }
 
     @Test

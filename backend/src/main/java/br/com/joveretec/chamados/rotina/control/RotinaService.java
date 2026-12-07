@@ -129,8 +129,9 @@ public class RotinaService {
     public RotinasDoProjeto listarDoProjeto(Long projetoId, FiltroRotinas filtro) {
         projetos.buscar(projetoId);
         LocalDate hoje = relogio.hoje();
-        List<Rotina> doProjeto = rotinas.listarVigentesDoProjeto(projetoId);
-        doProjeto.forEach(r -> gerador.sincronizar(r, hoje));
+        List<Rotina> doProjeto = rotinas.listarVigentesDoProjeto(projetoId).stream()
+                .filter(r -> !atualizar(r, hoje).encerrada())
+                .toList();
         List<VisaoRotina> todas = visoes(doProjeto, hoje);
         int comPendencia = (int) todas.stream().filter(v -> v.cartao().situacao() == SituacaoRotina.ATRASADA
                 || v.cartao().situacao() == SituacaoRotina.NAO_REALIZADA).count();
@@ -149,7 +150,7 @@ public class RotinaService {
     public DetalheRotina detalhar(Long id) {
         Rotina rotina = buscar(id);
         LocalDate hoje = relogio.hoje();
-        gerador.sincronizar(rotina, hoje);
+        atualizar(rotina, hoje);
         VisaoRotina visao = visoes(List.of(rotina), hoje).getFirst();
         boolean encerrada = rotina.getChamado().getStatus() == StatusChamado.CONCLUIDO;
         return new DetalheRotina(visao, encerrada || !rotina.isAtiva() ? List.of() : proximas(rotina, hoje), encerrada);
@@ -157,7 +158,7 @@ public class RotinaService {
 
     @Transactional
     public Pagina<RotinaOcorrencia> ocorrencias(Long id, Paginacao paginacao) {
-        buscar(id);
+        atualizar(buscar(id), relogio.hoje());
         return Pagina.de(ocorrencias.pagina(id, paginacao.pagina(), paginacao.tamanho()),
                 ocorrencias.count("rotina.id", id), paginacao);
     }
@@ -241,6 +242,64 @@ public class RotinaService {
         chamado.alterarStatus(StatusChamado.CONCLUIDO);
         historico.registrar(chamado, autor, CampoHistorico.ROTINA_ENCERRADA, null, DescricaoDeRotinas.data(hoje));
         return rotina;
+    }
+
+    /**
+     * Reativa uma rotina encerrada (só administradores, garantido no resource): volta a Aberto,
+     * sem data de fim, e gera períodos só a partir de hoje.
+     */
+    @Transactional
+    public Rotina reativar(Long id, Long adminId) {
+        Usuario admin = usuarios.buscarAutor(adminId);
+        Rotina rotina = buscar(id);
+        Chamado chamado = rotina.getChamado();
+        if (chamado.getProjeto().isArquivado()) {
+            throw ExcecaoDeNegocio.regraDeNegocio(PROJETO_ARQUIVADO);
+        }
+        if (chamado.getStatus() != StatusChamado.CONCLUIDO) {
+            throw ExcecaoDeNegocio.conflito("A rotina não está encerrada.");
+        }
+        LocalDate hoje = relogio.hoje();
+        historico.registrarSeAlterado(chamado, admin, CampoHistorico.STATUS, chamado.getStatus(), StatusChamado.ABERTO);
+        chamado.alterarStatus(StatusChamado.ABERTO);
+        rotina.reativar(hoje);
+        historico.registrar(chamado, admin, CampoHistorico.ROTINA_REATIVADA, null, DescricaoDeRotinas.data(hoje));
+        gerador.sincronizar(rotina, hoje);
+        return rotina;
+    }
+
+    // ---------------------------------------------------------------- verificação diária
+
+    public record Atualizacao(int ocorrenciasCriadas, boolean encerrada) {
+    }
+
+    /** Gera os períodos até hoje e encerra a rotina se a data de fim chegou (job, cron e telas). */
+    @Transactional
+    public Atualizacao atualizar(Long id, LocalDate hoje) {
+        return atualizar(rotinas.findById(id), hoje);
+    }
+
+    private Atualizacao atualizar(Rotina rotina, LocalDate hoje) {
+        int criadas = gerador.sincronizar(rotina, hoje);
+        return new Atualizacao(criadas, encerrarSeTerminou(rotina, hoje));
+    }
+
+    /**
+     * Encerramento automático: a data de fim chegou e nenhum período está pendente (todos
+     * concluídos, pulados ou não realizados). Registrado no histórico como ação do sistema.
+     */
+    private boolean encerrarSeTerminou(Rotina rotina, LocalDate hoje) {
+        Chamado chamado = rotina.getChamado();
+        if (chamado.getStatus() == StatusChamado.CONCLUIDO || !rotina.fimChegou(hoje)
+                || ocorrencias.contarPendentes(rotina.getId()) > 0) {
+            return false;
+        }
+        historico.registrarSeAlterado(chamado, null, CampoHistorico.STATUS, chamado.getStatus(), StatusChamado.CONCLUIDO);
+        chamado.alterarStatus(StatusChamado.CONCLUIDO);
+        historico.registrar(chamado, null, CampoHistorico.ROTINA_ENCERRADA_AUTO, null,
+                "Data de fim: " + DescricaoDeRotinas.data(rotina.getDataFim()));
+        LOG.infof("Rotina id=%d encerrada automaticamente (data de fim %s).", rotina.getId(), rotina.getDataFim());
+        return true;
     }
 
     // ---------------------------------------------------------------- ocorrências
