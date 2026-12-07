@@ -49,6 +49,7 @@
       <span class="sr-only">Abrir menu</span>
     </button>
     <div class="topo-direita">
+      <app-sino />
       @if (auth.usuario(); as usuario) {
         <a class="usuario" routerLink="/perfil" title="Meu perfil">
           <span class="nome">{{ usuario.nome }}</span>

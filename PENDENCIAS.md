@@ -23,6 +23,7 @@ O código, os testes, o CI e os arquivos de deploy (`backend/Dockerfile`, `rende
 - [ ] **Apagar as cópias locais das chaves JWT** (`jwt-privada.pem` e `jwt-publica.pem` na raiz do projeto), depois de guardar a privada num cofre (seção 2).
 - [ ] Revisar o restante da checklist de [Segurança](#8-segurança).
 - [ ] Testar uma vez o arrastar-e-soltar da fila com o mouse (seção 11).
+- [ ] **Rotinas (quando a feature for publicada):** gerar o `ROTINAS_CRON_TOKEN`, cadastrar no Render e criar o cron diário das 7h no cron-job.org (seção 14).
 
 ## 1. Banco de dados — Supabase
 
@@ -119,6 +120,7 @@ openssl pkey -in jwt-privada.pem -pubout -out jwt-publica.pem
 | `SUPABASE_SERVICE_ROLE_KEY` | sim | Chave **secreta** (`service_role` ou `sb_secret_…`). Só no Render, **nunca** na Vercel nem no frontend | — |
 | `SUPABASE_ANON_KEY` | recomendada | Chave **pública** (`anon` ou `sb_publishable_…`), repassada ao navegador no header `apikey` do upload TUS | `eyJhbGciOi…` ou `sb_publishable_…` |
 | `STORAGE_BUCKET` | não | Bucket privado dos anexos. Padrão `chamados-anexos` | `chamados-anexos` |
+| `ROTINAS_CRON_TOKEN` | recomendada | Segredo do cron externo que chama `POST /api/rotinas/verificar-prazos` (cabeçalho `X-Cron-Token`). Sem ela, o endpoint só aceita um admin logado (seção 14) | texto aleatório longo |
 
 `ADMIN_*` só tem efeito enquanto não existe nenhum admin no banco. Depois da primeira subida, mudar essas variáveis não altera nada, mas elas precisam continuar definidas para a aplicação iniciar (veja [Segurança](#8-segurança)).
 
@@ -265,3 +267,28 @@ Medido em produção em 30/10/2026 (a partir do Brasil; o Cloudflare do Render a
 | 4 | Supabase | Plano Pro: miniaturas geradas pelo servidor (*Image Transformations*) e arquivos maiores que 50 MB | Imagens do feed mais leves | ~US$ 25/mês |
 | 5 | Vercel | Nada a mudar: o frontend já sai comprimido e com cache dos arquivos versionados | — | — |
 
+
+## 14. Rotinas: verificação diária dos prazos
+
+As rotinas precisam que alguém "vire o dia": gerar o período novo, marcar como **não realizado** o que venceu sem ser feito, encerrar as que chegaram à data de fim e criar os avisos do sino (vence em breve, vence hoje, atrasada). Isso roda de três jeitos, todos idempotentes. Rodar duas vezes não duplica períodos nem avisos.
+
+1. **Job interno às 7h (Brasília)**: `@Scheduled` no backend. No Render Free o servidor pode estar dormindo às 7h e o job não roda. Por isso existem os dois abaixo.
+2. **Catch-up ao abrir o sino**: a primeira pessoa que abre o sistema no dia dispara a verificação, no máximo uma vez a cada 10 minutos. Garante os avisos mesmo sem o cron, mas só quando alguém entra.
+3. **Cron externo (recomendado)**: chama a verificação todo dia às 7h, mesmo sem ninguém entrar.
+
+### Configurar o cron externo
+1. Gere um segredo longo, num terminal com OpenSSL (o Git Bash já tem): `openssl rand -hex 32`. Guarde num gerenciador de senhas.
+2. **Render** → serviço do backend → *Environment* → *Add Environment Variable*: `ROTINAS_CRON_TOKEN` = o segredo → *Save changes*. O serviço reinicia.
+3. **cron-job.org** (a mesma conta da seção 12) → *Create cronjob*:
+   - *URL*: `https://chamados-backend-l7vy.onrender.com/api/rotinas/verificar-prazos`
+   - *Schedule*: todo dia às **07:00**, fuso **America/Sao_Paulo**
+   - *Advanced* → *Request method*: **POST** · *Headers*: `X-Cron-Token: <o segredo>`
+   - *Timeout*: o máximo permitido, porque a primeira chamada pode acordar o servidor (~55 s)
+4. Use **Test run** e confira a resposta 200, com o resumo: `rotinasVerificadas`, `ocorrenciasCriadas`, `rotinasEncerradas`, `notificacoesCriadas` e `falhas`.
+
+Respostas de erro: **401** sem o cabeçalho; **403** com token errado ou com a variável ausente no Render. Um admin logado também pode chamar o endpoint, sem o token, para forçar a verificação.
+
+> O token é um segredo: **nunca** coloque no repositório (ele é público) nem no frontend. Para trocar, gere outro, atualize o Render e o cron-job.org.
+
+### Avisos por e-mail (preparado, não ligado)
+Os avisos ficam só no sino. O backend já chama um ponto de extensão (`AvisoExterno`) para cada aviso novo; a implementação atual não envia nada. Para ligar o e-mail é preciso escolher um provedor (ex.: Resend, SendGrid ou SMTP do domínio), criar a conta, cadastrar as credenciais no Render e escrever a implementação que envia. Nada disso foi feito.

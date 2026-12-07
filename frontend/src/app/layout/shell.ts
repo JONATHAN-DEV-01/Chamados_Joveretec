@@ -7,6 +7,8 @@ import { AuthService } from '../core/auth/auth.service';
 import { NovidadesService } from '../core/novidades/novidades.service';
 import { RotuloPerfilPipe } from '../shared/rotulos';
 import { NovidadesDialogo } from './novidades-dialogo';
+import { Sino } from './sino';
+import { AvisosService } from '../core/avisos/avisos.service';
 
 interface ItemMenu {
   rota: string;
@@ -16,7 +18,7 @@ interface ItemMenu {
 /** Estrutura das telas autenticadas: barra lateral, cabeçalho e conteúdo. */
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, RotuloPerfilPipe, NovidadesDialogo],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, RotuloPerfilPipe, NovidadesDialogo, Sino],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -67,7 +69,10 @@ export class Shell {
     this.menuAberto.update((aberto) => !aberto);
   }
 
+  private readonly avisos = inject(AvisosService);
+
   protected sair(): void {
+    this.avisos.limpar();
     this.auth.encerrar();
     void this.router.navigate(['/login']);
   }

@@ -159,11 +159,11 @@ public final class RotinaDTOs {
     }
 
     public record VerificacaoDTO(LocalDate dia, int rotinasVerificadas, int ocorrenciasCriadas, int rotinasEncerradas,
-                                 int falhas) {
+                                 int notificacoesCriadas, int falhas) {
 
         public static VerificacaoDTO de(Resultado r) {
             return new VerificacaoDTO(r.dia(), r.rotinasVerificadas(), r.ocorrenciasCriadas(), r.rotinasEncerradas(),
-                    r.falhas());
+                    r.notificacoesCriadas(), r.falhas());
         }
     }
 }
