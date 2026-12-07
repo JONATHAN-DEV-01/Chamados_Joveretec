@@ -70,6 +70,9 @@ public class TemposRepository {
             )
             """;
 
+    /** O Dashboard mede só os chamados pontuais; o tempo de uma rotina é o tempo que ela fica vigente. */
+    private static final String SO_PONTUAIS = " AND c.tipo = 'PONTUAL'";
+
     private final EntityManager entityManager;
 
     public TemposRepository(EntityManager entityManager) {
@@ -101,7 +104,7 @@ public class TemposRepository {
     }
 
     public ResumoDeTempos resumoDosConcluidos(Long projetoId) {
-        Object[] linha = (Object[]) consulta("c.status = 'CONCLUIDO'",
+        Object[] linha = (Object[]) consulta("c.status = 'CONCLUIDO'" + SO_PONTUAIS,
                 "SELECT count(*), round(avg(total_segundos)), round(avg(andamento_segundos)) FROM tempos", projetoId)
                 .getSingleResult();
         long concluidos = longo(linha[0]);
@@ -111,7 +114,7 @@ public class TemposRepository {
 
     /** Um chamado com vários responsáveis conta para cada um deles. */
     public List<TempoPorResponsavel> porResponsavel(Long projetoId) {
-        List<?> linhas = consulta("c.status = 'CONCLUIDO'", """
+        List<?> linhas = consulta("c.status = 'CONCLUIDO'" + SO_PONTUAIS, """
                 SELECT u.id, u.nome, count(*), round(avg(t.total_segundos)), round(avg(t.andamento_segundos))
                   FROM tempos t
                   JOIN chamado_responsavel r ON r.chamado_id = t.chamado_id
@@ -126,7 +129,7 @@ public class TemposRepository {
 
     /** Chamados ainda não concluídos, dos mais antigos para os mais novos. */
     public List<ChamadoEmAberto> abertosHaMaisTempo(Long projetoId, int limite) {
-        Query query = consulta("c.status <> 'CONCLUIDO'%s ORDER BY c.criado_em, c.id LIMIT :limite", """
+        Query query = consulta("c.status <> 'CONCLUIDO'" + SO_PONTUAIS + "%s ORDER BY c.criado_em, c.id LIMIT :limite", """
                 SELECT a.id, a.titulo, a.status, a.urgencia, a.criado_em, t.total_segundos, t.andamento_segundos
                   FROM alvo a
                   JOIN tempos t ON t.chamado_id = a.id

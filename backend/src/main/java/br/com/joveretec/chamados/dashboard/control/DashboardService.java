@@ -48,19 +48,19 @@ public class DashboardService {
 
     @Timeout(value = TIMEOUT_SEGUNDOS, unit = ChronoUnit.SECONDS)
     public Map<StatusChamado, Long> porStatus(Long projetoId) {
-        return contarPorStatus(FiltroChamados.doProjetoEResponsavel(projetoId, null));
+        return contarPorStatus(FiltroChamados.pontuaisDoProjetoEResponsavel(projetoId, null));
     }
 
     @Timeout(value = TIMEOUT_SEGUNDOS, unit = ChronoUnit.SECONDS)
     public Map<Urgencia, Long> porUrgencia(Long projetoId) {
-        return contarPorUrgencia(FiltroChamados.doProjetoEResponsavel(projetoId, null));
+        return contarPorUrgencia(FiltroChamados.pontuaisDoProjetoEResponsavel(projetoId, null));
     }
 
     @Timeout(value = TIMEOUT_SEGUNDOS, unit = ChronoUnit.SECONDS)
     public List<TotaisDoDesenvolvedor> porDesenvolvedor(Long projetoId) {
         Map<Long, TotaisDoDesenvolvedor> porUsuario = new LinkedHashMap<>();
         for (ContagemPorResponsavel linha : chamados.contarPorResponsavel(
-                FiltroChamados.doProjetoEResponsavel(projetoId, null))) {
+                FiltroChamados.pontuaisDoProjetoEResponsavel(projetoId, null))) {
             porUsuario.computeIfAbsent(linha.responsavelId(),
                             id -> new TotaisDoDesenvolvedor(id, linha.responsavelNome(), zerado(StatusChamado.class)))
                     .porStatus().put(linha.status(), linha.total());
@@ -70,7 +70,7 @@ public class DashboardService {
 
     @Timeout(value = TIMEOUT_SEGUNDOS, unit = ChronoUnit.SECONDS)
     public MeusChamados meusChamados(Long usuarioId, Long projetoId) {
-        FiltroChamados filtro = FiltroChamados.doProjetoEResponsavel(projetoId, usuarioId);
+        FiltroChamados filtro = FiltroChamados.pontuaisDoProjetoEResponsavel(projetoId, usuarioId);
         Map<StatusChamado, Long> porStatus = contarPorStatus(filtro);
         long total = porStatus.values().stream().mapToLong(Long::longValue).sum();
         return new MeusChamados(total, porStatus, contarPorUrgencia(filtro));

@@ -171,3 +171,8 @@
     width: 100%;
   }
 }
+
+/* Card das rotinas: borda na cor da rotina, mas o ↻ e o texto também identificam. */
+.rotinas {
+  border-left: 3px solid var(--cor-rotina);
+}

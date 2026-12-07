@@ -23,6 +23,19 @@ public class RotinaRepository implements PanacheRepositoryBase<Rotina, Long> {
                 projetoId).list();
     }
 
+    /** Rotinas vigentes em que o usuário é responsável, nos projetos não arquivados (todos, se {@code projetoId} for nulo). */
+    public List<Rotina> listarVigentesDoResponsavel(Long usuarioId, Long projetoId) {
+        String doProjeto = projetoId == null ? "" : " and c.projeto.id = :projetoId";
+        var query = getEntityManager().createQuery("select r from Rotina r join fetch r.chamado c join fetch c.projeto p"
+                + " where " + VIGENTE + " and p.arquivado = false" + doProjeto
+                + " and exists (select 1 from Chamado c2 join c2.responsaveis u where c2 = c and u.id = :usuarioId)",
+                Rotina.class).setParameter("usuarioId", usuarioId);
+        if (projetoId != null) {
+            query.setParameter("projetoId", projetoId);
+        }
+        return query.getResultList();
+    }
+
     /** Ids das rotinas não encerradas de todos os projetos (o job percorre todas). */
     public List<Long> listarIdsVigentes() {
         return getEntityManager().createQuery("select r.id from Rotina r where " + VIGENTE + " order by r.id", Long.class)

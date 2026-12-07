@@ -146,6 +146,25 @@ public class RotinaService {
         return new RotinasDoProjeto(filtradas, todas.size(), comPendencia);
     }
 
+    /** Card "Minhas rotinas" do Dashboard: as rotinas em que o usuário é responsável, as mais urgentes primeiro. */
+    @Transactional
+    public RotinasDoProjeto listarDoResponsavel(Long usuarioId, Long projetoId) {
+        LocalDate hoje = relogio.hoje();
+        List<Rotina> minhas = rotinas.listarVigentesDoResponsavel(usuarioId, projetoId).stream()
+                .filter(r -> !atualizar(r, hoje).encerrada())
+                .toList();
+        List<VisaoRotina> todas = visoes(minhas, hoje).stream()
+                .sorted(Comparator
+                        .comparing((VisaoRotina v) -> v.cartao().situacao())
+                        .thenComparing(v -> v.cartao().diasParaPrazo(),
+                                Comparator.nullsLast(Comparator.naturalOrder()))
+                        .thenComparing(v -> v.chamado().getTitulo(), String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        int comPendencia = (int) todas.stream().filter(v -> v.cartao().situacao() == SituacaoRotina.ATRASADA
+                || v.cartao().situacao() == SituacaoRotina.NAO_REALIZADA).count();
+        return new RotinasDoProjeto(todas, todas.size(), comPendencia);
+    }
+
     @Transactional
     public DetalheRotina detalhar(Long id) {
         Rotina rotina = buscar(id);

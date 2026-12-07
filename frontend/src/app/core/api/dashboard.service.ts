@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable, forkJoin } from 'rxjs';
 import { MeusChamados, TemposDashboard, TotalPorDesenvolvedor, TotalPorStatus, TotalPorUrgencia } from '../models/dashboard';
 import { UltimaAtualizacao } from '../models/feed';
+import { RotinasDoProjeto } from '../models/rotina';
 import { parametros, urlApi } from './parametros';
 
 export interface Indicadores {
@@ -11,6 +12,8 @@ export interface Indicadores {
   porUrgencia: TotalPorUrgencia[];
   porDesenvolvedor: TotalPorDesenvolvedor[];
   tempos: TemposDashboard;
+  /** Card "Minhas rotinas": as rotinas ficam fora dos demais indicadores. */
+  minhasRotinas: RotinasDoProjeto;
 }
 
 const LIMITE_ULTIMAS = 8;
@@ -29,6 +32,7 @@ export class DashboardService {
       porUrgencia: this.http.get<TotalPorUrgencia[]>(`${this.url}/por-urgencia`, { params }),
       porDesenvolvedor: this.http.get<TotalPorDesenvolvedor[]>(`${this.url}/por-desenvolvedor`, { params }),
       tempos: this.http.get<TemposDashboard>(`${this.url}/tempos`, { params }),
+      minhasRotinas: this.http.get<RotinasDoProjeto>(urlApi('/rotinas/minhas'), { params }),
     });
   }
 

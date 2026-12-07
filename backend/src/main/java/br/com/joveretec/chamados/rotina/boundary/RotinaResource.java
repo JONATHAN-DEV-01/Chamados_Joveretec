@@ -83,6 +83,13 @@ public class RotinaResource {
         return RotinasDoProjetoDTO.de(rotinas.listarDoProjeto(projetoId, filtro));
     }
 
+    /** Rotinas em que o usuário logado é responsável (card do Dashboard); sem projeto = todos os não arquivados. */
+    @GET
+    @Path("/minhas")
+    public RotinasDoProjetoDTO minhas(@QueryParam("projetoId") Long projetoId) {
+        return RotinasDoProjetoDTO.de(rotinas.listarDoResponsavel(usuarioLogado.id(), projetoId));
+    }
+
     @GET
     @Path("/{id: \\d+}")
     public RotinaDetalheDTO buscar(@PathParam("id") Long id) {
