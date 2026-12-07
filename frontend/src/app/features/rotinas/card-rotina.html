@@ -1,0 +1,65 @@
+@let c = card();
+<article class="card" [class]="classeEstado()" [attr.aria-label]="'Rotina: ' + c.titulo">
+  <header class="topo">
+    <a class="titulo" [routerLink]="['/chamados', c.id]"><span aria-hidden="true" class="icone-rotina">↻</span> {{ c.titulo }}</a>
+    <app-badge-urgencia [urgencia]="c.urgencia" />
+  </header>
+
+  <div class="meta">
+    <app-badge-rotina [rotulo]="c.rotulo" />
+    <app-responsaveis [responsaveis]="c.responsaveis" />
+  </div>
+
+  <p class="situacao">
+    <span class="icone-situacao" aria-hidden="true">{{ icone() }}</span>
+    <span class="sr-only">{{ rotuloSituacao() }}: </span>
+    <strong>{{ situacao() }}</strong>
+    @if (c.ocorrenciaAtual && c.situacao !== 'PAUSADA') {
+      <span class="texto-suave"> · prazo {{ diaMes(c.ocorrenciaAtual.prazo) }}</span>
+    }
+  </p>
+  @for (aviso of avisos(); track aviso) {
+    <p class="aviso">{{ aviso }}</p>
+  }
+  @if (c.naoRealizadas > 0 && podeAgir()) {
+    <a class="resolver" [routerLink]="['/chamados', c.id]" fragment="titulo-periodos">Resolver períodos não realizados →</a>
+  }
+
+  @if (c.situacao !== 'PAUSADA') {
+    <div
+      class="progresso"
+      role="progressbar"
+      aria-label="Quanto do período atual já passou"
+      [attr.aria-valuenow]="c.progresso"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <span [style.width.%]="c.progresso"></span>
+    </div>
+  }
+
+  <div class="rodape">
+    <div class="aderencia">
+      @if (c.trilha.length) {
+        <ol class="trilha" aria-label="Últimos períodos, do mais antigo ao mais recente">
+          @for (status of c.trilha; track $index) {
+            <li [class]="'t-' + status.toLowerCase()" [attr.title]="descricaoTrilha(status)">
+              <span aria-hidden="true">{{ SIMBOLO_TRILHA[status] }}</span>
+              <span class="sr-only">{{ descricaoTrilha(status) }}</span>
+            </li>
+          }
+        </ol>
+      }
+      <span class="percentual" title="Períodos feitos no prazo ou com atraso, sem contar os pulados">
+        {{ c.aderencia === null ? 'Sem histórico' : c.aderencia + '% de aderência' }}
+      </span>
+    </div>
+
+    @if (acionavel()) {
+      <div class="acoes">
+        <button type="button" class="btn btn-fantasma btn-pequeno" (click)="pular.emit(c)">Pular período</button>
+        <button type="button" class="btn btn-primario btn-pequeno" (click)="marcar.emit(c)">✓ Marcar como feita</button>
+      </div>
+    }
+  </div>
+</article>

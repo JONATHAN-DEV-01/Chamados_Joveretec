@@ -27,3 +27,51 @@ fieldset {
 .opcao input {
   accent-color: var(--cor-destaque);
 }
+
+.tipos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+}
+
+.tipo {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--cor-borda);
+  border-radius: var(--raio);
+  cursor: pointer;
+}
+
+.tipo.marcado {
+  border-color: var(--cor-destaque);
+  background: var(--cor-destaque-suave);
+}
+
+.tipo input {
+  margin-top: 3px;
+  accent-color: var(--cor-destaque);
+}
+
+.tipo > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.icone-rotina {
+  color: var(--cor-rotina);
+}
+
+.secao-rotina {
+  padding: 12px 14px;
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--cor-rotina);
+  border-radius: var(--raio);
+}
+
+.secao-rotina h2 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+}

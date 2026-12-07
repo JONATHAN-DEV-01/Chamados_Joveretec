@@ -1,0 +1,157 @@
+:host {
+  display: block;
+}
+
+.card {
+  --cor-estado: var(--cor-estado-neutro);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  height: 100%;
+  padding: 12px 14px;
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--cor-rotina);
+  border-radius: var(--raio);
+  background: var(--cor-painel);
+}
+
+.estado-atrasada {
+  --cor-estado: var(--cor-estado-atrasada);
+}
+
+.estado-alerta {
+  --cor-estado: var(--cor-estado-alerta);
+}
+
+.estado-em-dia {
+  --cor-estado: var(--cor-estado-em-dia);
+}
+
+.topo {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.titulo {
+  color: var(--cor-texto);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.icone-rotina {
+  color: var(--cor-rotina);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.situacao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+}
+
+.icone-situacao {
+  color: var(--cor-estado);
+  font-weight: 700;
+}
+
+.aviso {
+  margin: -4px 0 0;
+  color: var(--cor-texto-suave);
+  font-size: 0.85rem;
+}
+
+.progresso {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--cor-borda);
+}
+
+.progresso span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--cor-estado);
+}
+
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.aderencia {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.trilha {
+  display: flex;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trilha li {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.t-concluida {
+  background: var(--cor-estado-em-dia);
+}
+
+.t-concluida_com_atraso {
+  background: var(--cor-estado-alerta);
+  color: #1a1a1a;
+}
+
+.t-nao_realizada,
+.t-pendente {
+  background: var(--cor-estado-atrasada);
+}
+
+.t-nao_aplicavel {
+  border: 1px dashed var(--cor-texto-suave);
+  color: var(--cor-texto-suave);
+}
+
+.percentual {
+  color: var(--cor-texto-suave);
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.resolver {
+  margin-top: -4px;
+  font-size: 0.85rem;
+}

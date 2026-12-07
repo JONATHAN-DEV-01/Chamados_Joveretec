@@ -1,0 +1,181 @@
+@if (carregamento.erro(); as erro) {
+  <p class="alerta" role="alert">{{ erro }}</p>
+}
+
+@if (carregamento.dados(); as d) {
+  <section class="cartao rotina" aria-labelledby="titulo-rotina">
+    <header class="cabecalho">
+      <h2 id="titulo-rotina"><span aria-hidden="true" class="icone">↻</span> Rotina</h2>
+      <app-badge-rotina [rotulo]="d.cartao.rotulo" />
+    </header>
+
+    <p class="frase">{{ d.frase }}</p>
+
+    @if (d.encerrada) {
+      <p class="estado"><span aria-hidden="true" class="icone-estado">■</span> <strong>Encerrada.</strong> Nenhum período novo é gerado.</p>
+    } @else if (situacao(); as s) {
+      <p class="estado">
+        <span aria-hidden="true" class="icone-estado">{{ s.icone }}</span><strong>{{ s.texto }}</strong>
+        @if (d.cartao.ocorrenciaAtual && d.cartao.situacao !== 'PAUSADA') {
+          <span class="texto-suave"> · prazo {{ dataCompleta(d.cartao.ocorrenciaAtual.prazo) }}</span>
+        }
+      </p>
+      @for (aviso of s.avisos; track aviso) {
+        <p class="aviso">{{ aviso }}</p>
+      }
+    }
+
+    <dl class="config">
+      <dt class="rotulo">Início</dt>
+      <dd>{{ dataCompleta(d.configuracao.dataInicio) }}</dd>
+      <dt class="rotulo">Fim</dt>
+      <dd>{{ d.configuracao.dataFim ? dataCompleta(d.configuracao.dataFim) : 'Sem data de fim' }}</dd>
+      <dt class="rotulo">Aviso</dt>
+      <dd>
+        {{ d.configuracao.diasAvisoAntecedencia === 0 ? 'No dia do prazo' : d.configuracao.diasAvisoAntecedencia + ' dia(s) antes do prazo' }}
+      </dd>
+      <dt class="rotulo">Aderência</dt>
+      <dd>{{ d.cartao.aderencia === null ? 'Sem histórico ainda' : d.cartao.aderencia + '% (últimos 8 períodos)' }}</dd>
+      @if (d.pausadaEm) {
+        <dt class="rotulo">Pausada em</dt>
+        <dd>{{ d.pausadaEm | date: 'dd/MM/yyyy HH:mm' }}</dd>
+      }
+    </dl>
+
+    @if (!d.encerrada && !d.pausadaEm && d.proximas.length) {
+      <div>
+        <span class="rotulo">Próximas datas</span>
+        <ul class="proximas">
+          @for (data of d.proximas; track data) {
+            <li>{{ dataCompleta(data) }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    @if (podeAlterar()) {
+      <div class="acoes">
+        @if (acionavel()) {
+          <button type="button" class="btn btn-primario btn-pequeno" (click)="abrir('concluir')">✓ Marcar como feita</button>
+          <button type="button" class="btn btn-pequeno" (click)="abrir('pular')">Pular período</button>
+        }
+        @if (d.encerrada) {
+          @if (isAdmin()) {
+            <button type="button" class="btn btn-pequeno" [disabled]="salvando()" (click)="reativar()">Reativar rotina</button>
+          } @else {
+            <span class="dica">Só um administrador pode reativar uma rotina encerrada.</span>
+          }
+        } @else {
+          @if (!editando()) {
+            <button type="button" class="btn btn-pequeno" (click)="editar(d)">Editar periodicidade</button>
+          }
+          @if (d.pausadaEm) {
+            <button type="button" class="btn btn-pequeno" [disabled]="salvando()" (click)="retomar()">▶ Retomar</button>
+          } @else {
+            <button type="button" class="btn btn-pequeno" [disabled]="salvando()" (click)="pausar()">⏸ Pausar</button>
+          }
+          <app-botao-confirmar
+            texto="Encerrar rotina"
+            textoConfirmacao="Confirmar encerramento"
+            [desabilitado]="salvando()"
+            (confirmado)="encerrar()"
+          />
+        }
+      </div>
+    }
+
+    @if (editando(); as formulario) {
+      <div class="edicao">
+        <h3>Editar periodicidade</h3>
+        <p class="dica">Os períodos já fechados ficam como estão; os em aberto a partir de hoje são recalculados.</p>
+        @if (conflito()) {
+          <div class="alerta" role="alert">
+            A rotina foi alterada por outra pessoa enquanto você editava.
+            <button type="button" class="btn btn-pequeno" (click)="recarregarAposConflito()">Recarregar</button>
+          </div>
+        }
+        <app-campos-periodicidade [formulario]="formulario" prefixo="editar-rotina" />
+        <div class="acoes">
+          <button type="button" class="btn btn-primario btn-pequeno" [disabled]="salvando()" (click)="salvarEdicao()">
+            {{ salvando() ? 'Salvando…' : 'Salvar periodicidade' }}
+          </button>
+          <button type="button" class="btn btn-fantasma btn-pequeno" (click)="editando.set(null)">Cancelar</button>
+        </div>
+      </div>
+    }
+  </section>
+
+  <section class="cartao" aria-labelledby="titulo-periodos">
+    <h2 id="titulo-periodos">Períodos</h2>
+    @if (d.cartao.naoRealizadas > 0) {
+      <p class="dica">
+        Períodos não realizados continuam sinalizados no card até serem marcados como feitos (com atraso) ou justificados.
+      </p>
+    }
+    @if (historico.dados(); as pagina) {
+      <div class="tabela-container">
+        <table class="tabela">
+          <thead>
+            <tr>
+              <th scope="col">Prazo</th>
+              <th scope="col">Situação</th>
+              <th scope="col">Feita em</th>
+              <th scope="col">Por</th>
+              <th scope="col">Detalhes</th>
+              <th scope="col"><span class="sr-only">Ações</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (o of pagina.itens; track o.id) {
+              <tr>
+                <td>
+                  {{ dataCompleta(o.prazo) }}
+                  <span class="texto-suave periodo">desde {{ dataCompleta(o.periodoInicio) }}</span>
+                </td>
+                <td>
+                  <span class="status" [class]="'status s-' + o.status.toLowerCase()">
+                    <span aria-hidden="true" class="simbolo">{{ o.status === 'PENDENTE' ? '…' : SIMBOLO_TRILHA[o.status] }}</span>
+                    {{ ROTULO_STATUS_OCORRENCIA[o.status] }}
+                  </span>
+                </td>
+                <td>{{ o.dataExecucao ? dataCompleta(o.dataExecucao) : '—' }}</td>
+                <td>{{ o.concluidaPor?.nome ?? '—' }}</td>
+                <td>
+                  <div class="detalhes">
+                  @if (o.observacao) {
+                    <span>{{ o.observacao }}</span>
+                  }
+                  @if (o.justificativa) {
+                    <span>Justificativa: {{ o.justificativa }}</span>
+                  }
+                  @if (o.linkEvidencia) {
+                    <a [href]="o.linkEvidencia" target="_blank" rel="noopener noreferrer">Evidência ↗</a>
+                  }
+                  </div>
+                </td>
+                <td>
+                  <div class="acoes-periodo">
+                  @if (podeResolver(o)) {
+                    <button type="button" class="btn btn-pequeno" (click)="abrirPara('concluir', o)">Marcar como feita</button>
+                    <button type="button" class="btn btn-fantasma btn-pequeno" (click)="abrirPara('pular', o)">Justificar</button>
+                  }
+                  @if (podeDesfazer(o)) {
+                    <button type="button" class="btn btn-fantasma btn-pequeno" (click)="desfazerOcorrencia(o)">Desfazer</button>
+                  }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="vazio">Nenhum período ainda: o primeiro aparece quando a data de início chegar.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <app-paginacao [pagina]="pagina" (mudar)="irParaPagina($event)" />
+    }
+  </section>
+}
+
+<app-dialogo-ocorrencia [pedido]="pedido()" (fechado)="pedido.set(null)" (resolvido)="resolvido($event)" />

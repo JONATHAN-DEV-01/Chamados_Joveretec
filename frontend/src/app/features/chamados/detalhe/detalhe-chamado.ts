@@ -22,6 +22,9 @@ import { RotuloStatusPipe, RotuloUrgenciaPipe } from '../../../shared/rotulos';
 import { Avatar } from '../../../shared/componentes/avatar';
 import { SeletorResponsaveis } from '../seletor-responsaveis';
 import { FeedChamado } from './feed/feed-chamado';
+import { BadgeRotina } from '../../../shared/componentes/badge-rotina';
+import { ConverterEmRotina } from '../../rotinas/converter-em-rotina';
+import { SecaoRotina } from '../../rotinas/secao-rotina';
 
 @Component({
   selector: 'app-detalhe-chamado',
@@ -41,6 +44,9 @@ import { FeedChamado } from './feed/feed-chamado';
     FeedChamado,
     DuracaoPipe,
     TempoCorridoPipe,
+    BadgeRotina,
+    ConverterEmRotina,
+    SecaoRotina,
   ],
   templateUrl: './detalhe-chamado.html',
   styleUrl: './detalhe-chamado.css',
@@ -144,6 +150,17 @@ export class DetalheChamado {
   protected recarregar(): void {
     this.conflito.set(false);
     this.formulario.markAsPristine();
+    this.carregamento.recarregar();
+  }
+
+  /** Convertido em rotina: a resposta já é o chamado novo (sem posição, tipo ROTINA). */
+  protected aoConverter(convertido: Chamado): void {
+    this.aplicar(convertido);
+  }
+
+  /** A rotina mudou de vigência (encerrar/reativar mexe no status): traz o chamado de novo. */
+  protected aoAlterarRotina(): void {
+    esquecerResultadosGuardados();
     this.carregamento.recarregar();
   }
 

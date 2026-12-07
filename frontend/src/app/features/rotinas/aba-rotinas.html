@@ -1,0 +1,56 @@
+<app-filtros-rotinas [parametros]="parametros()" (filtrar)="filtrar.emit($event)" (limpar)="limpar.emit()" />
+
+<div class="barra">
+  <p class="dica">
+    <span aria-hidden="true" class="icone">↻</span> Rotinas se repetem por período e ficam fora da ordem da fila.
+  </p>
+  <a class="btn btn-primario btn-pequeno" routerLink="/chamados/novo" [queryParams]="{ projetoId: projetoId(), tipo: 'ROTINA' }">
+    Nova rotina
+  </a>
+</div>
+
+@if (erro(); as mensagem) {
+  <p class="alerta" role="alert">{{ mensagem }}</p>
+}
+
+@if (dados(); as d) {
+  <div [attr.aria-busy]="carregando()">
+    @for (grupo of grupos(); track grupo.chave) {
+      <section class="grupo" [attr.aria-labelledby]="'grupo-' + grupo.chave">
+        @if (grupo.recolhido) {
+          <h2 [id]="'grupo-' + grupo.chave">
+            <button
+              type="button"
+              class="btn btn-fantasma recolher"
+              [attr.aria-expanded]="pausadasAbertas()"
+              (click)="pausadasAbertas.set(!pausadasAbertas())"
+            >
+              <span aria-hidden="true">{{ pausadasAbertas() ? '▾' : '▸' }}</span> {{ grupo.titulo }} ({{ grupo.itens.length }})
+            </button>
+          </h2>
+        } @else {
+          <h2 [id]="'grupo-' + grupo.chave">{{ grupo.titulo }} <span class="texto-suave">({{ grupo.itens.length }})</span></h2>
+        }
+        @if (!grupo.recolhido || pausadasAbertas()) {
+          <ul class="cards">
+            @for (card of grupo.itens; track card.id) {
+              <li><app-card-rotina [card]="card" (marcar)="abrir('concluir', $event)" (pular)="abrir('pular', $event)" /></li>
+            }
+          </ul>
+        }
+      </section>
+    } @empty {
+      <p class="cartao vazio">
+        @if (filtrada()) {
+          Nenhuma rotina encontrada com esses filtros.
+        } @else {
+          Este projeto ainda não tem rotinas. Crie uma para tarefas que se repetem (backup, relatório, conferência…).
+        }
+      </p>
+    }
+  </div>
+} @else if (carregando()) {
+  <app-esqueleto tipo="cartoes" [quantidade]="3" rotulo="Carregando rotinas…" />
+}
+
+<app-dialogo-ocorrencia [pedido]="pedido()" (fechado)="pedido.set(null)" (resolvido)="resolvido($event)" />

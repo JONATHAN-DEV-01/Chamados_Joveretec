@@ -8,6 +8,7 @@ import { ChamadoResumo } from '../../../core/models/chamado';
 import { NotificacaoService } from '../../../core/notificacao/notificacao.service';
 import { carregarComParametros } from '../../../shared/carregamento';
 import { BadgeStatus, BadgeUrgencia } from '../../../shared/componentes/badges';
+import { BadgeRotina } from '../../../shared/componentes/badge-rotina';
 import { Esqueleto } from '../../../shared/componentes/esqueleto';
 import { Paginacao } from '../../../shared/componentes/paginacao';
 import { Responsaveis } from '../../../shared/componentes/responsaveis';
@@ -27,6 +28,7 @@ import { ParametrosLista, paginaDa, paraFiltro } from './filtro-url';
     Responsaveis,
     TempoRelativoPipe,
     FiltrosChamados,
+    BadgeRotina,
   ],
   templateUrl: './lista-chamados.html',
   styleUrl: './lista-chamados.css',
@@ -40,6 +42,7 @@ export class ListaChamados {
   readonly urgencia = input<string>();
   readonly busca = input<string>();
   readonly pagina = input<string>();
+  readonly tipo = input<string>();
 
   private readonly router = inject(Router);
   private readonly chamados = inject(ChamadoService);
@@ -54,6 +57,7 @@ export class ListaChamados {
     urgencia: this.urgencia(),
     busca: this.busca(),
     pagina: this.pagina(),
+    tipo: this.tipo(),
   }));
 
   protected readonly temFiltros = computed(() => temFiltrosAtivos(this.parametros()));

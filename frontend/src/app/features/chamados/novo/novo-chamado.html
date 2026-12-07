@@ -1,9 +1,26 @@
 <header class="cabecalho-pagina">
-  <h1>Novo chamado</h1>
+  <h1>{{ ehRotina() ? 'Nova rotina' : 'Novo chamado' }}</h1>
   <a class="btn btn-fantasma" routerLink="/chamados">Cancelar</a>
 </header>
 
 <form class="cartao" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
+  <fieldset class="campo">
+    <legend class="rotulo">Tipo</legend>
+    <div class="tipos">
+      <label class="tipo" [class.marcado]="!ehRotina()">
+        <input type="radio" formControlName="tipo" value="PONTUAL" />
+        <span><strong>Chamado pontual</strong><span class="dica">Acontece uma vez e entra na fila do projeto.</span></span>
+      </label>
+      <label class="tipo" [class.marcado]="ehRotina()">
+        <input type="radio" formControlName="tipo" value="ROTINA" />
+        <span>
+          <strong><span aria-hidden="true" class="icone-rotina">↻</span> Rotina</strong>
+          <span class="dica">Se repete (diária, semanal, mensal…) e é marcada como feita a cada período.</span>
+        </span>
+      </label>
+    </div>
+  </fieldset>
+
   <div class="grade-form">
     <div class="campo">
       <label for="projeto">Projeto</label>
@@ -57,6 +74,12 @@
     </div>
   </fieldset>
 
+  @if (ehRotina()) {
+    <section class="secao-rotina" aria-labelledby="titulo-periodicidade">
+      <h2 id="titulo-periodicidade"><span aria-hidden="true" class="icone-rotina">↻</span> Periodicidade</h2>
+      <app-campos-periodicidade [formulario]="periodicidade" prefixo="nova-rotina" />
+    </section>
+  } @else {
   <div class="campo">
     <label for="posicao">Posição na fila do projeto</label>
     <select id="posicao" formControlName="posicao">
@@ -69,10 +92,11 @@
       A lista geral ordena por urgência; a posição define a ordem entre chamados do mesmo projeto.
     </span>
   </div>
+  }
 
   <div class="acoes">
     <button type="submit" class="btn btn-primario" [disabled]="salvando() || aguardandoEnvios()">
-      {{ salvando() ? 'Salvando…' : 'Criar chamado' }}
+      {{ salvando() ? 'Salvando…' : ehRotina() ? 'Criar rotina' : 'Criar chamado' }}
     </button>
     @if (envios.comErro()) {
       <span class="dica">Remova ou retome os arquivos com falha para criar o chamado.</span>

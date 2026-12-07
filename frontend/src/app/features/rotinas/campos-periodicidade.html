@@ -1,0 +1,107 @@
+<div class="periodicidade" [formGroup]="formulario()">
+  <div class="grade-form">
+    <div class="campo">
+      <label [for]="prefixo() + '-periodicidade'">Periodicidade</label>
+      <select [id]="prefixo() + '-periodicidade'" formControlName="periodicidade">
+        @for (p of PERIODICIDADES; track p) {
+          <option [value]="p">{{ ROTULO_PERIODICIDADE[p] }}</option>
+        }
+      </select>
+    </div>
+
+    @if (personalizada()) {
+      <div class="campo">
+        <label [for]="prefixo() + '-intervalo'">A cada</label>
+        <div class="intervalo">
+          <input [id]="prefixo() + '-intervalo'" type="number" min="1" max="365" formControlName="intervalo" />
+          <select formControlName="unidade" aria-label="Unidade do intervalo">
+            <option value="DIAS">dias</option>
+            <option value="SEMANAS">semanas</option>
+            <option value="MESES">meses</option>
+          </select>
+        </div>
+        <app-erro-campo [controle]="formulario().controls.intervalo" />
+      </div>
+    }
+  </div>
+
+  @if (porSemana()) {
+    <fieldset class="campo">
+      <legend class="rotulo">Dias da semana</legend>
+      <div class="dias" role="group">
+        @for (dia of DIAS; track dia) {
+          <button type="button" class="chip" [attr.aria-pressed]="diasMarcados().includes(dia)" (click)="alternarDia(dia)">
+            {{ DIA_ABREVIADO[dia] }}
+          </button>
+        }
+      </div>
+      @if (formulario().hasError('semDiaDaSemana')) {
+        <span class="erro" role="alert">Marque pelo menos um dia da semana.</span>
+      } @else if (diasMarcados().length === 0) {
+        <span class="dica">Sem dia marcado, vale o dia da semana da data de início.</span>
+      }
+    </fieldset>
+  }
+
+  @if (porMes()) {
+    <div class="grade-form">
+      @if (!ultimoDia()) {
+        <div class="campo">
+          <label [for]="prefixo() + '-dia'">Dia do mês</label>
+          <input [id]="prefixo() + '-dia'" type="number" min="1" max="31" formControlName="diaDoMes" placeholder="O da data de início" />
+          <app-erro-campo [controle]="formulario().controls.diaDoMes" />
+          <span class="dica">Dia 31 em meses mais curtos vira o último dia do mês.</span>
+        </div>
+      }
+      <div class="opcoes-mes">
+        <label class="alternador"><input type="checkbox" formControlName="ultimoDiaDoMes" /> Último dia do mês</label>
+        <label class="alternador"><input type="checkbox" formControlName="diaUtil" /> Dia útil (sábado e domingo vão para a sexta)</label>
+      </div>
+    </div>
+  }
+
+  <div class="grade-form">
+    <div class="campo">
+      <label [for]="prefixo() + '-inicio'">Data de início</label>
+      <input [id]="prefixo() + '-inicio'" type="date" formControlName="dataInicio" />
+      <app-erro-campo [controle]="formulario().controls.dataInicio" />
+    </div>
+    <div class="campo">
+      <label [for]="prefixo() + '-fim'">Data de fim (opcional)</label>
+      <input [id]="prefixo() + '-fim'" type="date" formControlName="dataFim" />
+      @if (formulario().hasError('fimAntesDoInicio')) {
+        <span class="erro" role="alert">A data de fim não pode ser anterior à data de início.</span>
+      }
+    </div>
+    <div class="campo">
+      <label [for]="prefixo() + '-aviso'">Avisar com antecedência (dias)</label>
+      <input [id]="prefixo() + '-aviso'" type="number" min="0" max="60" formControlName="diasAvisoAntecedencia" />
+      <app-erro-campo [controle]="formulario().controls.diasAvisoAntecedencia" />
+    </div>
+  </div>
+
+  <div class="previa" aria-live="polite">
+    <span class="rotulo">Pré-visualização</span>
+    @if (previa(); as p) {
+      @if (p.valida) {
+        <p class="frase"><span aria-hidden="true" class="icone">↻</span> {{ p.frase }}</p>
+        @if (p.proximas.length) {
+          <p class="proximas">
+            Próximas datas:
+            @for (data of p.proximas; track data; let ultima = $last) {
+              <strong>{{ dataCompleta(data) }}</strong>{{ ultima ? '' : ', ' }}
+            }
+          </p>
+        } @else {
+          <p class="proximas">Nenhuma data prevista dentro da vigência.</p>
+        }
+      } @else {
+        @for (erro of p.erros; track erro) {
+          <p class="erro">{{ erro }}</p>
+        }
+      }
+    } @else {
+      <p class="dica">Calculando…</p>
+    }
+  </div>
+</div>

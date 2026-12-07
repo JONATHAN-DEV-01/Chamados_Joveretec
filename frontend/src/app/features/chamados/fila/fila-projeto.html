@@ -17,16 +17,69 @@
   </div>
   <p class="dica">
     Arraste pelo ícone ⠿ ou use as setas para definir a ordem de atendimento dentro do projeto. A fila mostra só
-    chamados abertos e em andamento; os concluídos saem dela e continuam na página Chamados.
+    chamados abertos e em andamento; os concluídos saem dela e continuam na página Chamados. As rotinas
+    (<span aria-hidden="true">↻</span> tarefas que se repetem) ficam na aba própria.
   </p>
 </div>
 
 @if (!projetoId()) {
   <p class="vazio">Escolha um projeto para ver e reordenar a fila.</p>
 } @else {
+  <div class="abas" role="tablist" aria-label="Conteúdo da fila">
+    <button
+      type="button"
+      role="tab"
+      id="aba-chamados"
+      aria-controls="painel-fila"
+      [attr.aria-selected]="abaAtual() === 'chamados'"
+      [attr.tabindex]="abaAtual() === 'chamados' ? 0 : -1"
+      (click)="escolherAba('chamados')"
+      (keydown)="teclaNaAba($event)"
+    >
+      Chamados
+      @if (carregamento.dados(); as d) {
+        <span class="contador">{{ d.totalItens }}</span>
+      }
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="aba-rotinas"
+      aria-controls="painel-fila"
+      [attr.aria-selected]="abaAtual() === 'rotinas'"
+      [attr.tabindex]="abaAtual() === 'rotinas' ? 0 : -1"
+      (click)="escolherAba('rotinas')"
+      (keydown)="teclaNaAba($event)"
+    >
+      <span aria-hidden="true" class="icone-rotina">↻</span> Rotinas
+      @if (carregamentoRotinas.dados(); as r) {
+        <span class="contador">{{ r.total }}</span>
+        @if (r.comPendencia > 0) {
+          <span class="pendencias" [attr.title]="r.comPendencia + ' com período atrasado ou não realizado'">
+            <span aria-hidden="true">⚠</span> {{ r.comPendencia }}<span class="sr-only"> com pendência</span>
+          </span>
+        }
+      }
+    </button>
+  </div>
+
+  <div id="painel-fila" role="tabpanel" [attr.aria-labelledby]="'aba-' + abaAtual()">
+  @if (abaAtual() === 'rotinas') {
+    <app-aba-rotinas
+      [projetoId]="idProjeto()!"
+      [parametros]="parametrosRotinas()"
+      [dados]="carregamentoRotinas.dados()"
+      [carregando]="carregamentoRotinas.carregando()"
+      [erro]="carregamentoRotinas.erro()"
+      (filtrar)="filtrar($event)"
+      (limpar)="limparFiltros()"
+      (alterado)="carregamentoRotinas.recarregar()"
+    />
+  } @else {
   <app-filtros-chamados
     [parametros]="parametros()"
     [mostrarProjeto]="false"
+    [mostrarTipo]="false"
     [statusDisponiveis]="STATUS_DA_FILA"
     (filtrar)="filtrar($event)"
     (limpar)="limparFiltros()"
@@ -98,4 +151,6 @@
       }
     }
   </ol>
+  }
+  </div>
 }

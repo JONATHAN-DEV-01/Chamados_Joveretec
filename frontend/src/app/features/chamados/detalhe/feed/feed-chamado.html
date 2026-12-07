@@ -53,7 +53,7 @@
           <li class="item evento">
             <span class="marcador" aria-hidden="true"></span>
             <p>
-              <strong>{{ item.evento.usuario.nome }}</strong> {{ descrever(item.evento) }}
+              <strong>{{ autor(item.evento) }}</strong> {{ descrever(item.evento) }}
               <time class="texto-suave" [attr.datetime]="item.data" [title]="item.data | date: 'dd/MM/yyyy HH:mm:ss'">
                 · {{ item.data | tempoRelativo }}
               </time>

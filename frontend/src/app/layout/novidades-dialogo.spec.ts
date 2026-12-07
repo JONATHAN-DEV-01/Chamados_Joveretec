@@ -7,19 +7,11 @@ import { AuthService } from '../core/auth/auth.service';
 import { NOVIDADES, VERSAO_ATUAL_DAS_NOVIDADES } from '../core/novidades/novidades';
 import { NovidadesService } from '../core/novidades/novidades.service';
 import { USUARIO_DEV, respostaLogin } from '../testes/dados';
+import { simularDialogoModal } from '../testes/dialogo';
 import { NovidadesDialogo } from './novidades-dialogo';
 
 describe('Novidades da plataforma', () => {
-  // O jsdom não implementa o modal do <dialog>; os navegadores, sim.
-  beforeAll(() => {
-    const prototipo = HTMLDialogElement.prototype;
-    prototipo.showModal ??= function (this: HTMLDialogElement) {
-      this.open = true;
-    };
-    prototipo.close ??= function (this: HTMLDialogElement) {
-      this.open = false;
-    };
-  });
+  beforeAll(simularDialogoModal);
   afterEach(() => sessionStorage.clear());
 
   async function montar(novidadesVistasVersao: number) {

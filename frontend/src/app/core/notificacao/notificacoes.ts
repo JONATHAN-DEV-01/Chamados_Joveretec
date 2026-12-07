@@ -7,7 +7,10 @@ import { NotificacaoService } from './notificacao.service';
     <div class="pilha" aria-live="polite">
       @for (item of servico.itens(); track item.id) {
         <div class="aviso" [class.erro]="item.tipo === 'erro'" [attr.role]="item.tipo === 'erro' ? 'alert' : 'status'">
-          <span>{{ item.mensagem }}</span>
+          <span class="mensagem">{{ item.mensagem }}</span>
+          @if (item.acao; as acao) {
+            <button type="button" class="btn btn-pequeno acao" (click)="servico.executarAcao(item.id)">{{ acao.rotulo }}</button>
+          }
           <button type="button" class="btn btn-fantasma btn-pequeno" (click)="servico.remover(item.id)">
             <span aria-hidden="true">✕</span><span class="sr-only">Fechar aviso</span>
           </button>
@@ -41,6 +44,8 @@ import { NotificacaoService } from './notificacao.service';
     .aviso.erro {
       border-left-color: var(--cor-destaque);
     }
+    .mensagem { flex: 1 1 auto; }
+    .acao { flex: none; font-weight: 600; }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

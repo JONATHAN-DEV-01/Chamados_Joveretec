@@ -5,18 +5,18 @@ import { debounceTime, distinctUntilChanged, map } from 'rxjs';
 import { ProjetoService } from '../../../core/api/projeto.service';
 import { UsuarioService } from '../../../core/api/usuario.service';
 import { AuthService } from '../../../core/auth/auth.service';
-import { STATUS, StatusChamado, URGENCIAS, Urgencia } from '../../../core/models/chamado';
+import { STATUS, StatusChamado, TipoChamado, URGENCIAS, Urgencia } from '../../../core/models/chamado';
 import { ATRASO_BUSCA_MS } from '../../../shared/busca-com-atraso';
 import { listaDeApoio } from '../../../shared/carregamento';
-import { RotuloStatusPipe, RotuloUrgenciaPipe } from '../../../shared/rotulos';
-import { ParametrosLista, SEM_RESPONSAVEL, alternar, lerLista } from '../lista/filtro-url';
+import { ROTULO_TIPO, RotuloStatusPipe, RotuloUrgenciaPipe } from '../../../shared/rotulos';
+import { ParametrosLista, SEM_RESPONSAVEL, TIPOS, alternar, lerLista } from '../lista/filtro-url';
 
 /** Mudanças de filtro no formato dos query params (null = remover). */
 export type MudancaDeFiltro = Partial<Record<keyof ParametrosLista, string | null>>;
 
 /** Há algum filtro aplicado? Paginação não conta; o projeto só conta onde ele é um filtro. */
 export function temFiltrosAtivos(p: ParametrosLista, projetoEhFiltro = true): boolean {
-  return !!(p.busca || p.responsavel || p.status || p.urgencia || (projetoEhFiltro && p.projetoId));
+  return !!(p.busca || p.responsavel || p.status || p.urgencia || p.tipo || (projetoEhFiltro && p.projetoId));
 }
 
 /**
@@ -36,11 +36,15 @@ export class FiltrosChamados {
   readonly statusDisponiveis = input<readonly StatusChamado[]>(STATUS);
   /** A fila tem o próprio seletor de projeto, fora dos filtros. */
   readonly mostrarProjeto = input(true);
+  /** Filtro Pontual/Rotina (a fila não tem: lá as rotinas ficam em uma aba própria). */
+  readonly mostrarTipo = input(true);
 
   readonly filtrar = output<MudancaDeFiltro>();
   readonly limpar = output<void>();
 
   protected readonly URGENCIAS = URGENCIAS;
+  protected readonly TIPOS = TIPOS;
+  protected readonly ROTULO_TIPO = ROTULO_TIPO;
   protected readonly SEM_RESPONSAVEL = SEM_RESPONSAVEL;
   protected readonly String = String;
   protected readonly usuarioLogado = inject(AuthService).usuario;
@@ -76,6 +80,11 @@ export class FiltrosChamados {
 
   protected alternarStatus(status: StatusChamado): void {
     this.filtrar.emit({ status: alternar(this.statusSelecionados(), status) });
+  }
+
+  /** Um tipo por vez: clicar no marcado desmarca. */
+  protected alternarTipo(tipo: TipoChamado): void {
+    this.filtrar.emit({ tipo: this.parametros().tipo === tipo ? null : tipo });
   }
 
   protected alternarUrgencia(urgencia: Urgencia): void {

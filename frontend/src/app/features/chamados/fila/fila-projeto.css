@@ -69,6 +69,62 @@
   gap: 4px;
 }
 
+.abas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-bottom: var(--espaco);
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.abas [role='tab'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  margin-bottom: -1px;
+  padding: 0 14px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--cor-texto-suave);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.abas [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--cor-destaque);
+  color: var(--cor-texto);
+}
+
+.abas [role='tab']:focus-visible {
+  outline: 2px solid var(--cor-destaque);
+  outline-offset: -2px;
+}
+
+.contador {
+  min-width: 22px;
+  padding: 0 7px;
+  border: 1px solid var(--cor-borda);
+  border-radius: 999px;
+  color: var(--cor-texto);
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.pendencias {
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--cor-estado-atrasada);
+  color: #fff;
+  font-size: 0.75rem;
+}
+
+.icone-rotina {
+  color: var(--cor-rotina);
+}
+
 [aria-busy='true'] {
   opacity: 0.7;
 }

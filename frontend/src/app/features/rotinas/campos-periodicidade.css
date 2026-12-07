@@ -1,0 +1,71 @@
+.periodicidade {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.intervalo {
+  display: grid;
+  grid-template-columns: 90px 1fr;
+  gap: 8px;
+}
+
+.dias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.dias .chip[aria-pressed='true'] {
+  border-color: var(--cor-rotina);
+  background: var(--cor-rotina-suave);
+}
+
+.opcoes-mes {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.erro {
+  margin: 0;
+  color: var(--cor-destaque);
+  font-size: 0.8rem;
+}
+
+.previa {
+  padding: 10px 12px;
+  border: 1px solid var(--cor-borda);
+  border-left: 4px solid var(--cor-rotina);
+  border-radius: var(--raio);
+  background: var(--cor-rotina-suave);
+}
+
+.previa p {
+  margin: 4px 0 0;
+}
+
+.frase {
+  font-weight: 600;
+}
+
+.icone {
+  color: var(--cor-rotina);
+}
+
+.proximas {
+  color: var(--cor-texto-suave);
+  font-size: 0.9rem;
+}
+
+.proximas strong {
+  color: var(--cor-texto);
+  font-weight: 500;
+}

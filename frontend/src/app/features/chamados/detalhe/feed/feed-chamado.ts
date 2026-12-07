@@ -8,7 +8,7 @@ import { naoReferenciados } from '../../../../shared/anexos-no-texto';
 import { ConteudoComAnexos } from '../../../../shared/componentes/conteudo-com-anexos';
 import { TempoRelativoPipe } from '../../../../shared/formatos';
 import { CardAcompanhamento } from './card-acompanhamento';
-import { chaveDoItem, descreverEvento } from './eventos';
+import { autorDoEvento, chaveDoItem, descreverEvento } from './eventos';
 import { ListaAnexos } from './lista-anexos';
 import { NovoAcompanhamento } from './novo-acompanhamento';
 
@@ -46,6 +46,7 @@ export class FeedChamado {
   protected readonly temAnteriores = computed(() => this.itens().length < this.total());
   protected readonly chave = chaveDoItem;
   protected readonly descrever = descreverEvento;
+  protected readonly autor = autorDoEvento;
   /** Anexos da abertura que não estão citados na descrição (inclui os do modelo antigo). */
   protected readonly foraDoTexto = naoReferenciados;
 

@@ -11,7 +11,13 @@ describe('filtro-url', () => {
       status: ['ABERTO', 'CONCLUIDO'],
       urgencia: ['ALTA'],
       busca: 'login',
+      tipo: null,
     });
+  });
+
+  it('lê o tipo (Pontual ou Rotina) e ignora valores desconhecidos', () => {
+    expect(paraFiltro({ tipo: 'ROTINA' }).tipo).toBe('ROTINA');
+    expect(paraFiltro({ tipo: 'OUTRO' }).tipo).toBeNull();
   });
 
   it('entende "sem responsável"', () => {

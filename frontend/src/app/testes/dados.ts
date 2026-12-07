@@ -1,5 +1,6 @@
 import { Chamado, ChamadoResumo } from '../core/models/chamado';
 import { Pagina } from '../core/models/comum';
+import { Ocorrencia, RotinaCard, StatusOcorrencia } from '../core/models/rotina';
 import { LoginResponse, Usuario } from '../core/models/usuario';
 
 /** Dados de exemplo compartilhados pelos testes. */
@@ -50,4 +51,43 @@ export function chamado(id = 10): Chamado {
 
 export function pagina<T>(itens: T[], totalItens = itens.length, tamanho = 20, numero = 0): Pagina<T> {
   return { itens, pagina: numero, tamanho, totalItens, totalPaginas: Math.ceil(totalItens / tamanho) };
+}
+
+export function ocorrencia(id: number, prazo: string, status: StatusOcorrencia = 'PENDENTE', extra: Partial<Ocorrencia> = {}): Ocorrencia {
+  return {
+    id,
+    periodoInicio: prazo,
+    prazo,
+    status,
+    dataExecucao: null,
+    concluidaEm: null,
+    concluidaPor: null,
+    observacao: null,
+    linkEvidencia: null,
+    justificativa: null,
+    ...extra,
+  };
+}
+
+export function rotinaCard(id: number, extra: Partial<RotinaCard> = {}): RotinaCard {
+  return {
+    id,
+    titulo: `Rotina ${id}`,
+    urgencia: 'MEDIA',
+    responsaveis: [],
+    periodicidade: 'SEMANAL',
+    rotulo: 'Semanal · seg',
+    ativa: true,
+    situacao: 'PROXIMA',
+    ocorrenciaAtual: ocorrencia(100 + id, '2026-12-10'),
+    diasParaPrazo: 3,
+    naoRealizadas: 0,
+    ultimaConclusao: null,
+    progresso: 50,
+    trilha: [],
+    aderencia: null,
+    proximoPrazo: '2026-12-10',
+    dataFim: null,
+    ...extra,
+  };
 }

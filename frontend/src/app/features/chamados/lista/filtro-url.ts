@@ -1,4 +1,6 @@
-import { FiltroChamados, STATUS, StatusChamado, URGENCIAS, Urgencia } from '../../../core/models/chamado';
+import { FiltroChamados, STATUS, StatusChamado, TipoChamado, URGENCIAS, Urgencia } from '../../../core/models/chamado';
+
+export const TIPOS: readonly TipoChamado[] = ['PONTUAL', 'ROTINA'];
 
 /** Valor especial de `responsavel` na URL para "sem responsável". */
 export const SEM_RESPONSAVEL = 'nenhum';
@@ -11,6 +13,11 @@ export interface ParametrosLista {
   urgencia?: string;
   busca?: string;
   pagina?: string;
+  /** Lista de chamados: PONTUAL ou ROTINA. */
+  tipo?: string;
+  /** Aba Rotinas da fila. */
+  periodicidade?: string;
+  situacao?: string;
 }
 
 export function lerLista<T extends string>(valor: string | undefined, validos: readonly T[]): T[] {
@@ -31,6 +38,7 @@ export function paraFiltro(p: ParametrosLista): FiltroChamados {
     status: lerLista<StatusChamado>(p.status, STATUS),
     urgencia: lerLista<Urgencia>(p.urgencia, URGENCIAS),
     busca: p.busca?.trim() || undefined,
+    tipo: lerLista<TipoChamado>(p.tipo, TIPOS)[0] ?? null,
   };
 }
 

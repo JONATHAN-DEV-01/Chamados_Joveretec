@@ -13,6 +13,18 @@
   --cor-sucesso: #199e70;
   --cor-alerta: #c98500;
 
+  /*
+   * Rotinas: ciano fixo (fora da paleta configurável) para contrastar com o destaque. Nunca é a
+   * única pista: o ícone ↻ e o texto "Rotina"/periodicidade acompanham a cor em todo lugar.
+   */
+  --cor-rotina: #22b8cf;
+
+  /* Situação das rotinas: sempre acompanhada de ícone e texto. */
+  --cor-estado-atrasada: #e5484d;
+  --cor-estado-alerta: #d9a400;
+  --cor-estado-em-dia: #2fa36b;
+  --cor-estado-neutro: #8b8d98;
+
   /* Séries de status (badges e gráficos); validadas para daltonismo sobre a superfície escura. */
   --serie-aberto: #3987e5;
   --serie-andamento: #c98500;
@@ -32,6 +44,7 @@
  */
 :root,
 .tema-local {
+  --cor-rotina-suave: color-mix(in srgb, var(--cor-rotina) 16%, var(--cor-fundo));
   --cor-painel: color-mix(in srgb, var(--cor-superficie) 35%, var(--cor-fundo));
   --cor-painel-forte: color-mix(in srgb, var(--cor-superficie) 60%, var(--cor-fundo));
   --cor-borda: color-mix(in srgb, var(--cor-superficie) 85%, var(--cor-fundo));

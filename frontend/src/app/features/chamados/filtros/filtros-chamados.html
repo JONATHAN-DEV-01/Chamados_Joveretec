@@ -63,6 +63,20 @@
       }
     </div>
 
+    @if (mostrarTipo()) {
+      <div class="grupo" role="group" aria-labelledby="rotulo-tipo">
+        <span id="rotulo-tipo" class="rotulo">Tipo</span>
+        @for (tipo of TIPOS; track tipo) {
+          <button type="button" class="chip" [attr.aria-pressed]="parametros().tipo === tipo" (click)="alternarTipo(tipo)">
+            @if (tipo === 'ROTINA') {
+              <span aria-hidden="true" class="icone-rotina">↻</span>&nbsp;
+            }
+            {{ ROTULO_TIPO[tipo] }}
+          </button>
+        }
+      </div>
+    }
+
     @if (temFiltros()) {
       <button type="button" class="btn btn-fantasma btn-pequeno limpar" (click)="limparTudo()">Limpar filtros</button>
     }

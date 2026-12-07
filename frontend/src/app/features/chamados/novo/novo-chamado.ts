@@ -8,7 +8,9 @@ import { ProjetoService, TAMANHO_MAXIMO } from '../../../core/api/projeto.servic
 import { UsuarioService } from '../../../core/api/usuario.service';
 import { AuthService } from '../../../core/auth/auth.service';
 import { filaDeEnvios } from '../../../core/envio/fila-de-envios';
-import { ChamadoResumo, STATUS_DA_FILA, URGENCIAS, Urgencia } from '../../../core/models/chamado';
+import { ChamadoResumo, STATUS_DA_FILA, TipoChamado, URGENCIAS, Urgencia } from '../../../core/models/chamado';
+import { CamposPeriodicidade } from '../../rotinas/campos-periodicidade';
+import { criarFormularioPeriodicidade, paraConfiguracao } from '../../rotinas/periodicidade';
 import { NotificacaoService } from '../../../core/notificacao/notificacao.service';
 import { listaDeApoio } from '../../../shared/carregamento';
 import { idsReferenciados } from '../../../shared/anexos-no-texto';
@@ -20,7 +22,7 @@ import { SeletorResponsaveis } from '../seletor-responsaveis';
 
 @Component({
   selector: 'app-novo-chamado',
-  imports: [ReactiveFormsModule, RouterLink, ErroCampo, RotuloUrgenciaPipe, SeletorResponsaveis, EditorComAnexos],
+  imports: [ReactiveFormsModule, RouterLink, ErroCampo, RotuloUrgenciaPipe, SeletorResponsaveis, EditorComAnexos, CamposPeriodicidade],
   templateUrl: './novo-chamado.html',
   styleUrl: './novo-chamado.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -28,6 +30,8 @@ import { SeletorResponsaveis } from '../seletor-responsaveis';
 export class NovoChamado implements OnInit {
   /** Query param opcional para já abrir com o projeto escolhido (ex.: vindo da fila). */
   readonly projetoId = input<string>();
+  /** `?tipo=ROTINA` (vindo da aba Rotinas) já abre como rotina. */
+  readonly tipo = input<string>();
 
   private readonly router = inject(Router);
   private readonly chamados = inject(ChamadoService);
@@ -53,7 +57,13 @@ export class NovoChamado implements OnInit {
     urgencia: ['MEDIA' as Urgencia, Validators.required],
     responsavelIds: [[] as number[]],
     posicao: [''],
+    tipo: ['PONTUAL' as TipoChamado],
   });
+  protected readonly periodicidade = criarFormularioPeriodicidade();
+  protected readonly ehRotina = toSignal(
+    this.formulario.controls.tipo.valueChanges.pipe(map((tipo) => tipo === 'ROTINA')),
+    { initialValue: false },
+  );
 
   /** Fila atual do projeto escolhido, para oferecer as posições possíveis. */
   protected readonly fila = toSignal(
@@ -70,14 +80,19 @@ export class NovoChamado implements OnInit {
     if (projetoId) {
       this.formulario.controls.projetoId.setValue(projetoId);
     }
+    if (this.tipo() === 'ROTINA') {
+      this.formulario.controls.tipo.setValue('ROTINA');
+    }
   }
 
   protected salvar(): void {
     if (this.aguardandoEnvios()) {
       return;
     }
-    if (this.formulario.invalid) {
+    const rotina = this.formulario.controls.tipo.value === 'ROTINA';
+    if (this.formulario.invalid || (rotina && this.periodicidade.invalid)) {
       this.formulario.markAllAsTouched();
+      this.periodicidade.markAllAsTouched();
       return;
     }
     const valor = this.formulario.getRawValue();
@@ -89,12 +104,14 @@ export class NovoChamado implements OnInit {
         descricao: valor.descricao,
         urgencia: valor.urgencia,
         responsavelIds: valor.responsavelIds,
-        posicao: valor.posicao ? Number(valor.posicao) : null,
+        posicao: !rotina && valor.posicao ? Number(valor.posicao) : null,
         anexoIds: this.anexosCitados(valor.descricao),
+        tipo: valor.tipo,
+        rotina: rotina ? paraConfiguracao(this.periodicidade) : null,
       })
       .subscribe({
         next: (criado) => {
-          this.notificacao.sucesso('Chamado criado.');
+          this.notificacao.sucesso(rotina ? 'Rotina criada.' : 'Chamado criado.');
           this.envios.limpar();
           void this.router.navigate(['/chamados', criado.id]);
         },

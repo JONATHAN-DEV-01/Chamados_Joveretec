@@ -9,6 +9,9 @@
       <p class="migalha"><a routerLink="/chamados">Chamados</a> / #{{ c.id }}</p>
       <h1>{{ c.titulo }}</h1>
       <div class="selos">
+        @if (c.tipo === 'ROTINA') {
+          <app-badge-rotina [rotulo]="c.periodicidade" />
+        }
         <app-badge-urgencia [urgencia]="c.urgencia" />
         <app-badge-status [status]="c.status" />
         <span class="tempo-total" title="Tempo gasto informado nos acompanhamentos">
@@ -43,22 +46,29 @@
 
   <div class="colunas">
     <div class="principal">
-      <section class="cartao" aria-labelledby="titulo-status">
-        <h2 id="titulo-status">Status</h2>
-        <div class="segmentos" role="group" aria-labelledby="titulo-status">
-          @for (status of STATUS; track status) {
-            <button
-              type="button"
-              class="chip"
-              [attr.aria-pressed]="c.status === status"
-              [disabled]="projetoArquivado()"
-              (click)="c.status !== status && alterarStatus(status)"
-            >
-              {{ status | rotuloStatus }}
-            </button>
+      @if (c.tipo === 'ROTINA') {
+        <app-secao-rotina [chamadoId]="c.id" [podeAlterar]="!projetoArquivado()" (alterado)="aoAlterarRotina()" />
+      } @else {
+        <section class="cartao" aria-labelledby="titulo-status">
+          <h2 id="titulo-status">Status</h2>
+          <div class="segmentos" role="group" aria-labelledby="titulo-status">
+            @for (status of STATUS; track status) {
+              <button
+                type="button"
+                class="chip"
+                [attr.aria-pressed]="c.status === status"
+                [disabled]="projetoArquivado()"
+                (click)="c.status !== status && alterarStatus(status)"
+              >
+                {{ status | rotuloStatus }}
+              </button>
+            }
+          </div>
+          @if (c.status !== 'CONCLUIDO' && !projetoArquivado()) {
+            <app-converter-em-rotina [chamadoId]="c.id" (convertido)="aoConverter($event)" />
           }
-        </div>
-      </section>
+        </section>
+      }
 
       <form class="cartao formulario" [formGroup]="formulario" (ngSubmit)="salvar()" novalidate>
         <h2>Dados do chamado</h2>
@@ -110,7 +120,7 @@
         [chamadoId]="c.id"
         [versao]="c.versao"
         [podeEscrever]="!projetoArquivado()"
-        [chamadoConcluido]="c.status === 'CONCLUIDO'"
+        [chamadoConcluido]="c.status === 'CONCLUIDO' || c.tipo === 'ROTINA'"
         (alterado)="aoAlterarNoFeed()"
       />
     </div>
@@ -130,7 +140,9 @@
           </dd>
           <dt class="rotulo">Posição na fila</dt>
           <dd>
-            @if (c.posicao) {
+            @if (c.tipo === 'ROTINA') {
+              <span class="texto-suave">Fora da fila (<span aria-hidden="true">↻</span> rotina)</span>&nbsp;<a [routerLink]="['/fila']" [queryParams]="{ projetoId: c.projeto.id, aba: 'rotinas' }">ver rotinas</a>
+            } @else if (c.posicao) {
               #{{ c.posicao }}
               <a [routerLink]="['/fila']" [queryParams]="{ projetoId: c.projeto.id }">reordenar</a>
             } @else {

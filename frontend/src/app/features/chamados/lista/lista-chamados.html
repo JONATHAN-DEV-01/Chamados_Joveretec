@@ -31,11 +31,22 @@
         @for (chamado of pagina.itens; track chamado.id) {
           <tr>
             <td><app-badge-urgencia [urgencia]="chamado.urgencia" /></td>
-            <td class="titulo"><a [routerLink]="['/chamados', chamado.id]">{{ chamado.titulo }}</a></td>
+            <td class="titulo">
+              <a [routerLink]="['/chamados', chamado.id]">{{ chamado.titulo }}</a>
+              @if (chamado.tipo === 'ROTINA') {
+                <app-badge-rotina class="selo-rotina" [rotulo]="chamado.periodicidade" />
+              }
+            </td>
             <td>{{ chamado.projeto.nome }}</td>
             <td class="responsaveis"><app-responsaveis [responsaveis]="chamado.responsaveis" /></td>
             <td><app-badge-status [status]="chamado.status" /></td>
-            <td class="texto-suave">{{ chamado.posicao ? '#' + chamado.posicao : '—' }}</td>
+            <td class="texto-suave">
+              @if (chamado.tipo === 'ROTINA') {
+                <span title="Rotinas ficam fora da fila ordenável"><span aria-hidden="true">↻</span><span class="sr-only">Rotina, fora da fila</span></span>
+              } @else {
+                {{ chamado.posicao ? '#' + chamado.posicao : '—' }}
+              }
+            </td>
             <td class="texto-suave data">
               <time [attr.datetime]="chamado.ultimaAtividadeEm" [title]="chamado.ultimaAtividadeEm | date: 'dd/MM/yyyy HH:mm'">
                 {{ chamado.ultimaAtividadeEm | tempoRelativo }}

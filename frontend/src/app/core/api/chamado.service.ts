@@ -10,6 +10,7 @@ import {
   StatusChamado,
 } from '../models/chamado';
 import { Pagina, Paginacao, Referencia } from '../models/comum';
+import { ConfiguracaoRotina } from '../models/rotina';
 import { parametros, urlApi } from './parametros';
 
 @Injectable({ providedIn: 'root' })
@@ -46,6 +47,11 @@ export class ChamadoService {
   /** Exclusão lógica (só admin): some para todos, mas continua no banco. */
   excluir(id: number): Observable<void> {
     return this.http.delete<void>(`${this.url}/${id}`);
+  }
+
+  /** Transforma em rotina: sai da fila e passa a ter períodos. */
+  converterEmRotina(id: number, configuracao: ConfiguracaoRotina): Observable<Chamado> {
+    return this.http.post<Chamado>(`${this.url}/${id}/converter-em-rotina`, configuracao).pipe(map(comResponsaveis));
   }
 
   reordenar(id: number, posicao: number): Observable<Chamado> {
