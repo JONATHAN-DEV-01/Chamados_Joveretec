@@ -56,6 +56,10 @@ public class Chamado {
     private Short urgenciaPeso;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private TipoChamado tipo = TipoChamado.PONTUAL;
+
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 15)
     private StatusChamado status = StatusChamado.ABERTO;
 
@@ -107,7 +111,7 @@ public class Chamado {
     }
 
     public Chamado(Projeto projeto, String titulo, String descricao, Urgencia urgencia,
-                   Collection<Usuario> responsaveis, Usuario criadoPor, int posicao) {
+                   Collection<Usuario> responsaveis, Usuario criadoPor, Integer posicao) {
         this.projeto = projeto;
         this.titulo = titulo.trim();
         this.descricao = descricao;
@@ -154,6 +158,22 @@ public class Chamado {
         return responsaveis.stream().anyMatch(r -> r.getId().equals(usuarioId));
     }
 
+    /**
+     * Passa a ser rotina: sai da fila ordenável (quem chama fecha o buraco nas posições). Rotina
+     * vigente fica Aberta; Concluído quando encerrada.
+     */
+    public void tornarRotina() {
+        this.tipo = TipoChamado.ROTINA;
+        this.posicao = null;
+        if (status != StatusChamado.CONCLUIDO) {
+            this.status = StatusChamado.ABERTO;
+        }
+    }
+
+    public boolean isRotina() {
+        return tipo == TipoChamado.ROTINA;
+    }
+
     public void moverParaPosicao(int posicao) {
         this.posicao = posicao;
     }
@@ -196,6 +216,10 @@ public class Chamado {
 
     public Urgencia getUrgencia() {
         return urgencia;
+    }
+
+    public TipoChamado getTipo() {
+        return tipo;
     }
 
     public StatusChamado getStatus() {

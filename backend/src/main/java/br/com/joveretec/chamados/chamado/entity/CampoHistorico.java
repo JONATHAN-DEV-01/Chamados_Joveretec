@@ -12,5 +12,16 @@ public enum CampoHistorico {
     RESPONSAVEL_REMOVIDO,
     POSICAO,
     ANEXO_ADICIONADO,
-    ANEXO_REMOVIDO
+    ANEXO_REMOVIDO,
+    /* Rotinas: configuração (valores em texto legível) e ocorrências (valor = data do prazo). */
+    ROTINA_CRIADA,
+    ROTINA_CONVERTIDA,
+    ROTINA_PERIODICIDADE,
+    ROTINA_ANTECEDENCIA,
+    ROTINA_PAUSADA,
+    ROTINA_RETOMADA,
+    ROTINA_ENCERRADA,
+    OCORRENCIA_CONCLUIDA,
+    OCORRENCIA_REABERTA,
+    OCORRENCIA_PULADA
 }

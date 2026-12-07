@@ -65,11 +65,13 @@ class UsuarioProjetoResourceTest {
     @Test
     void projetoArquivadoSaiDaListagemPadrao() {
         long projetoId = criarProjeto();
+        // Busca pelo nome: com o banco de testes compartilhado, a 1ª página não garante o projeto.
+        String nome = comoAdmin().get("/api/projetos/{id}", projetoId).then().extract().path("nome");
         comoAdmin().post("/api/projetos/{id}/arquivar", projetoId).then().statusCode(200);
 
-        comoAdmin().queryParam("tamanho", 100).get("/api/projetos")
+        comoAdmin().queryParam("busca", nome).get("/api/projetos")
                 .then().body("itens.id", not(hasItem((int) projetoId)));
-        comoAdmin().queryParam("tamanho", 100).queryParam("incluirArquivados", true).get("/api/projetos")
+        comoAdmin().queryParam("busca", nome).queryParam("incluirArquivados", true).get("/api/projetos")
                 .then().body("itens.id", hasItem((int) projetoId));
 
         comoAdmin().post("/api/projetos/{id}/desarquivar", projetoId)
