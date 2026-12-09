@@ -10,7 +10,8 @@ import java.time.LocalDate;
 import java.util.Iterator;
 
 /**
- * Materializa as ocorrências da rotina até o período atual (inclusive) e marca como não
+ * Materializa as ocorrências da rotina até o período atual (inclusive; nenhuma antes da data de
+ * início) e marca como não
  * realizadas as pendentes cujo prazo seguinte já passou. Idempotente: pode rodar quantas vezes
  * for preciso (consulta, job diário, catch-up), em paralelo, sem duplicar períodos.
  */
@@ -51,6 +52,9 @@ public class GeradorDeOcorrencias {
         LocalDate periodoInicio = inicio;
         Iterator<LocalDate> prazos = RegraDeRecorrencia.de(rotina.configuracao()).prazosAPartirDe(inicio).iterator();
         for (int i = 0; i < MAXIMO_POR_EXECUCAO && prazos.hasNext(); i++) {
+            if (periodoInicio.isAfter(hoje)) {
+                break; // a rotina ainda não começou: nada a cobrar antes da data de início
+            }
             LocalDate prazo = prazos.next();
             if (ocorrencias.inserirSeNaoExistir(rotina.getId(), periodoInicio, prazo)) {
                 criadas++;

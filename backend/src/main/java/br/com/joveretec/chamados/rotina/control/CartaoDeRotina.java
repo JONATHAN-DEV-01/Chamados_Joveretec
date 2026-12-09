@@ -60,7 +60,8 @@ public record CartaoDeRotina(SituacaoRotina situacao, RotinaOcorrencia acao, Int
         }
 
         List<Aderencia.Item> itens = recentes.stream().map(o -> new Aderencia.Item(o.getPrazo(), o.getStatus())).toList();
-        return new CartaoDeRotina(situacao, acao, dias, naoRealizadas, ultimaConclusao, progresso(acao, hoje),
+        int progresso = recentes.isEmpty() ? 0 : progresso(acao, hoje); // sem períodos: ainda não começou
+        return new CartaoDeRotina(situacao, acao, dias, naoRealizadas, ultimaConclusao, progresso,
                 Aderencia.calcular(itens, hoje), proximoPrazo(rotina, atual, recentes, hoje));
     }
 

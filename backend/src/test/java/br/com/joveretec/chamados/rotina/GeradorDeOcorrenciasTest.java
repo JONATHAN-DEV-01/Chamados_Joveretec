@@ -92,6 +92,16 @@ class GeradorDeOcorrenciasTest {
     }
 
     @Test
+    void inicioNoFuturoNaoCobraAntesDaDataDeInicio() {
+        long id = criarRotina(config(Periodicidade.DIARIA, Set.of(), "2027-02-01", null), "2026-12-09");
+        assertEquals(0, sincronizar(id, "2026-12-09"));
+        assertEquals(0, sincronizar(id, "2027-01-31"));
+        assertEquals(List.of(), estado(id));
+        assertEquals(1, sincronizar(id, "2027-02-01"));
+        assertEquals(List.of("2027-02-01..2027-02-01 PENDENTE"), estado(id));
+    }
+
+    @Test
     void idempotenteEMarcaNaoRealizadaQuandoOPrazoSeguintePassa() {
         long id = criarRotina(config(Periodicidade.DIARIA, Set.of(), "2026-12-07", null), "2026-12-07");
         sincronizar(id, "2026-12-07");
