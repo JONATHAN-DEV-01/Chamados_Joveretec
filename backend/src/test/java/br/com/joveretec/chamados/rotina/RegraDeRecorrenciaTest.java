@@ -1,6 +1,7 @@
 package br.com.joveretec.chamados.rotina;
 
 import br.com.joveretec.chamados.comum.erro.ExcecaoDeNegocio;
+import br.com.joveretec.chamados.rotina.control.DiasUteis;
 import br.com.joveretec.chamados.rotina.control.RegraDeRecorrencia;
 import br.com.joveretec.chamados.rotina.entity.Periodicidade;
 import br.com.joveretec.chamados.rotina.entity.UnidadeIntervalo;
@@ -111,29 +112,45 @@ class RegraDeRecorrenciaTest {
     }
 
     @Test
-    void diaUtilAntecipaSabadoEDomingoParaSexta() {
-        // 28/02/2026 é sábado; 31/05/2026 é domingo; 30/04/2026 é quinta.
-        RegraDeRecorrencia sabado = mensal(Periodicidade.MENSAL, 28, false, true, "2026-02-01");
-        assertEquals(d("2026-02-27"), sabado.proximos(d("2026-02-01"), 1).get(0));
+    void primeiroDiaUtilPulaFimDeSemanaEFeriado() {
+        // 01/01/2027 é feriado (sexta) e 02-03/01 fim de semana: 1º dia útil de janeiro é 04/01.
+        // 01/05/2027 é sábado (e feriado): 1º dia útil de maio é 03/05. Nunca cai no mês anterior.
+        RegraDeRecorrencia r = mensal(Periodicidade.MENSAL, 1, false, true, "2026-12-09");
+        assertEquals(datas("2027-01-04", "2027-02-01", "2027-03-01", "2027-04-01", "2027-05-03"),
+                r.proximos(d("2026-12-09"), 5));
+    }
+
+    @Test
+    void enesimoDiaUtilEUltimoDiaUtil() {
+        // Abril/2026: 01 (qua), 02 (qui), 03 é Sexta-feira Santa, 06, 07, 08: o 5º dia útil é 08/04.
+        assertEquals(d("2026-04-08"), mensal(Periodicidade.MENSAL, 5, false, true, "2026-04-01")
+                .proximos(d("2026-04-01"), 1).get(0));
+        // Mais dias úteis do que o mês tem: vale o último dia útil (fevereiro/2027 tem 20).
+        assertEquals(d("2027-02-26"), mensal(Periodicidade.MENSAL, 25, false, true, "2027-02-01")
+                .proximos(d("2027-02-01"), 1).get(0));
+        // Último dia útil: 31/05/2026 é domingo; 31/12/2027 é sexta.
         RegraDeRecorrencia ultimo = mensal(Periodicidade.MENSAL, null, true, true, "2026-04-01");
         assertEquals(datas("2026-04-30", "2026-05-29"), ultimo.proximos(d("2026-04-01"), 2));
         for (LocalDate data : ultimo.proximos(d("2026-04-01"), 24)) {
-            assertTrue(data.getDayOfWeek().getValue() <= 5, "fim de semana: " + data);
+            assertTrue(DiasUteis.ehUtil(data), "não é dia útil: " + data);
         }
     }
 
     @Test
-    void diaUtilQueRecuaParaAntesDoInicioFicaDeFora() {
-        // 31/01/2026 é sábado: o prazo de janeiro seria 30/01, antes do início.
-        RegraDeRecorrencia r = mensal(Periodicidade.MENSAL, 31, false, true, "2026-01-31");
-        assertEquals(d("2026-02-27"), r.proximos(d("2026-01-01"), 1).get(0));
+    void anualEmDiaUtilVaiParaODiaUtilSeguinte() {
+        // 25/12 é feriado; 26-27/12/2027 fim de semana: vai para 27/12/2027 (segunda).
+        RegraDeRecorrencia r = mensal(Periodicidade.ANUAL, 25, false, true, "2026-12-01");
+        assertEquals(datas("2026-12-28", "2027-12-27"), r.proximos(d("2026-12-01"), 2));
     }
 
     @Test
-    void diaUtilNoComecoDoMesPodeCairNoMesAnterior() {
-        // 01/08/2026 é sábado: o prazo de agosto é sexta, 31/07.
-        RegraDeRecorrencia r = mensal(Periodicidade.MENSAL, 1, false, true, "2026-06-01");
-        assertEquals(datas("2026-07-01", "2026-07-31", "2026-09-01"), r.prazosEntre(d("2026-06-15"), d("2026-09-01")));
+    void feriadosNacionais() {
+        assertEquals(d("2027-03-28"), DiasUteis.pascoa(2027));
+        assertEquals(d("2026-04-05"), DiasUteis.pascoa(2026));
+        assertTrue(DiasUteis.ehFeriado(d("2027-03-26")), "Sexta-feira Santa");
+        assertTrue(DiasUteis.ehFeriado(d("2026-11-20")), "Consciência Negra");
+        assertTrue(!DiasUteis.ehUtil(d("2027-01-01")));
+        assertTrue(DiasUteis.ehUtil(d("2027-01-04")));
     }
 
     @Test

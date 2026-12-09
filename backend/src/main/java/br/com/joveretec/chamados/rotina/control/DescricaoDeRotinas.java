@@ -58,7 +58,7 @@ public class DescricaoDeRotinas {
         String detalhe = switch (regra.unidadeDeCalculo()) {
             case WEEKS -> abreviados(regra.diasEfetivos());
             case MONTHS -> c.periodicidade() == Periodicidade.ANUAL && !c.ultimoDiaDoMes()
-                    ? diaEMesAnual(regra) + (c.diaUtil() ? " (útil)" : "")
+                    ? diaEMesAnual(regra) + (c.diaUtil() ? " (ou dia útil seguinte)" : "")
                     : diaDoMesCurto(c, regra);
             default -> null;
         };
@@ -86,7 +86,8 @@ public class DescricaoDeRotinas {
                     case 12 -> c.periodicidade() == Periodicidade.ANUAL ? "Todo ano" : "A cada 12 meses";
                     default -> "A cada " + n + " meses";
                 };
-                yield prefixo + ", " + quando + (c.diaUtil() ? " (se cair no fim de semana, na sexta anterior)" : "");
+                boolean anualComData = c.periodicidade() == Periodicidade.ANUAL && !c.ultimoDiaDoMes();
+                yield prefixo + ", " + quando + (c.diaUtil() && anualComData ? " (se não for dia útil, no seguinte)" : "");
             }
             default -> throw new IllegalStateException();
         };
@@ -102,11 +103,16 @@ public class DescricaoDeRotinas {
     }
 
     private static String diaDoMesCurto(ConfiguracaoRotina c, RegraDeRecorrencia regra) {
-        String dia = c.ultimoDiaDoMes() ? "último dia" : "dia " + regra.diaDoMesEfetivo();
-        return dia + (c.diaUtil() ? " útil" : "");
+        if (c.diaUtil()) {
+            return c.ultimoDiaDoMes() ? "último dia útil" : regra.diaDoMesEfetivo() + "º dia útil";
+        }
+        return c.ultimoDiaDoMes() ? "último dia" : "dia " + regra.diaDoMesEfetivo();
     }
 
     private static String diaDoMesLongo(ConfiguracaoRotina c, RegraDeRecorrencia regra) {
+        if (c.diaUtil()) {
+            return c.ultimoDiaDoMes() ? "no último dia útil do mês" : "no " + regra.diaDoMesEfetivo() + "º dia útil";
+        }
         return c.ultimoDiaDoMes() ? "no último dia do mês" : "no dia " + regra.diaDoMesEfetivo();
     }
 

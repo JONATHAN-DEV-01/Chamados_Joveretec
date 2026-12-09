@@ -33,7 +33,8 @@ import java.util.stream.StreamSupport;
  *       da data de início (a semanal exige ao menos um dia).</li>
  *   <li>Por meses: no dia do mês informado (ou no último dia), a cada N meses a partir do mês da
  *       data de início. Dia que não existe no mês (ex.: 31 em abril, 30 em fevereiro) vira o
- *       último dia do mês. Com "dia útil", sábado e domingo são antecipados para a sexta.</li>
+ *       último dia do mês. Com "dia útil", vale o N-ésimo dia útil do mês (dia 1 = 1º dia útil;
+ *       sem fins de semana e feriados nacionais, ver {@link DiasUteis}).</li>
  * </ul>
  */
 public record RegraDeRecorrencia(
@@ -186,7 +187,7 @@ public record RegraDeRecorrencia(
     private Iterator<LocalDate> porMeses(LocalDate de) {
         int n = passo();
         YearMonth ancora = YearMonth.from(dataInicio);
-        // Começa um período antes: com "dia útil" o prazo pode recuar para o mês anterior.
+        // Começa um período antes, por segurança (o cálculo descarta o que fica antes de "de").
         long meses = ChronoUnit.MONTHS.between(ancora, YearMonth.from(de)) - 1;
         long primeiroIndice = Math.max(0, Math.floorDiv(meses, n));
         return new Iterator<>() {
@@ -220,17 +221,22 @@ public record RegraDeRecorrencia(
         };
     }
 
-    /** Prazo dentro do mês: dia pedido (limitado ao último dia) e, se for o caso, antecipado para a sexta. */
+    /**
+     * Prazo dentro do mês. Sem "dia útil": o dia pedido (limitado ao último dia do mês). Com "dia
+     * útil": o N-ésimo dia útil do mês (dia 1 = 1º dia útil), ou o último dia útil; na anual, a data
+     * pedida ou o próximo dia útil.
+     */
     LocalDate prazoDoMes(YearMonth mes) {
-        LocalDate data = ultimoDiaDoMes ? mes.atEndOfMonth() : mes.atDay(Math.min(diaDoMesEfetivo(), mes.lengthOfMonth()));
-        if (diaUtil) {
-            data = switch (data.getDayOfWeek()) {
-                case SATURDAY -> data.minusDays(1);
-                case SUNDAY -> data.minusDays(2);
-                default -> data;
-            };
+        if (!diaUtil) {
+            return ultimoDiaDoMes ? mes.atEndOfMonth() : mes.atDay(Math.min(diaDoMesEfetivo(), mes.lengthOfMonth()));
         }
-        return data;
+        if (ultimoDiaDoMes) {
+            return DiasUteis.ultimo(mes);
+        }
+        if (periodicidade == Periodicidade.ANUAL) {
+            return DiasUteis.esteOuProximo(mes.atDay(Math.min(diaDoMesEfetivo(), mes.lengthOfMonth())));
+        }
+        return DiasUteis.enesimo(mes, diaDoMesEfetivo());
     }
 
     private static LocalDate segunda(LocalDate data) {
