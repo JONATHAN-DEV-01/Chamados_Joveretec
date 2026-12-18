@@ -24,7 +24,7 @@ describe('ApiErro', () => {
   it('trata falha de rede (status 0)', () => {
     const erro = ApiErro.de(new HttpErrorResponse({ status: 0 }));
     expect(erro.codigo).toBe('SEM_CONEXAO');
-    expect(erro.message).toContain('conectar ao servidor');
+    expect(erro.message).toContain('O servidor não respondeu');
   });
 
   it('tem mensagem genérica para respostas fora do padrão', () => {

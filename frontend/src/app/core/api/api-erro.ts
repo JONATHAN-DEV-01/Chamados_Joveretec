@@ -15,7 +15,7 @@ export class ApiErro extends Error {
 
   static de(resposta: HttpErrorResponse): ApiErro {
     if (resposta.status === 0) {
-      return new ApiErro(0, 'SEM_CONEXAO', 'Não foi possível conectar ao servidor. Verifique sua conexão.');
+      return new ApiErro(0, 'SEM_CONEXAO', 'O servidor não respondeu. Ele pode estar iniciando ou temporariamente fora do ar. Tente de novo em um minuto.');
     }
     const corpo = resposta.error as Partial<RespostaErro> | null;
     if (corpo && typeof corpo.mensagem === 'string') {
